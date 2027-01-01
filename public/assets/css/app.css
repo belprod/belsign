@@ -1729,9 +1729,6 @@ th {
         min-width: 10rem;
     }
 
-    .table-cards td.table-cards__actions a + a {
-        margin-left: 0.9rem;
-    }
 }
 
 .table-cards a {
@@ -2477,8 +2474,8 @@ button.link-button--danger {
 }
 
 @media (min-width: 1200px) {
-    .table-cards td.table-cards__actions > * + * {
-        margin-left: 0.9rem;
+    .table-cards td.table-cards__actions > * {
+        margin-right: 0.9rem;
     }
 }
 

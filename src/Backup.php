@@ -157,8 +157,29 @@ final class Backup
             }
         }
 
+        // Restes d'une operation coupee net (serveur redemarre...) : ils peuvent
+        // contenir la base en clair.
+        foreach (glob($tempDir . '/{database-,sauvegarde-,verification-,export-}*', GLOB_BRACE) ?: [] as $left) {
+            if (is_file($left) && (int) @filemtime($left) < time() - 3600) {
+                @unlink($left);
+            }
+        }
+
+        // Temps ou memoire depasses : « finally » n'est pas execute, ceci l'est.
+        // Zip ecrit a cote de l'archive, avec un suffixe : tout est efface.
+        $run = bin2hex(random_bytes(6));
+        register_shutdown_function(static function () use ($tempDir, $run): void {
+            foreach (glob($tempDir . '/*-' . $run . '*') ?: [] as $left) {
+                @unlink($left);
+            }
+        });
+
+        if (PHP_SAPI !== 'cli') {
+            @set_time_limit(300);
+        }
+
         $stamp = date('Y-m-d_His');
-        $dbCopy = $tempDir . '/database-' . $stamp . '-' . bin2hex(random_bytes(4)) . '.sqlite';
+        $dbCopy = $tempDir . '/database-' . $run . '.sqlite';
         Db::connection()->exec('VACUUM INTO ' . Db::connection()->quote($dbCopy));
 
         // Fichiers a archiver : chemin dans l'archive => chemin sur disque.
@@ -184,7 +205,7 @@ final class Backup
             if (class_exists(ZipArchive::class)) {
                 $archive = $backupDir . '/belsign-' . $stamp . '.zip';
                 // Nom provisoire : l'archive n'apparait qu'une fois complete.
-                $partial = $tempDir . '/sauvegarde-' . bin2hex(random_bytes(6)) . '.zip';
+                $partial = $tempDir . '/sauvegarde-' . $run . '.zip';
                 $zip = new ZipArchive();
                 $ok = $zip->open($partial, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true;
 
@@ -204,7 +225,7 @@ final class Backup
                 if ($ok && $password !== '') {
                     $archive = $backupDir . '/belsign-' . $stamp . self::ENCRYPTED_SUFFIX;
                     $plain = $partial;
-                    $partial = $tempDir . '/sauvegarde-' . bin2hex(random_bytes(6)) . '.zip';
+                    $partial = $tempDir . '/sauvegarde-' . $run . '-chiffree.zip';
                     $ok = self::encrypt($plain, $partial, $password);
                     @unlink($plain);
                 }

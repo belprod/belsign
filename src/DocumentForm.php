@@ -19,7 +19,13 @@ final class DocumentForm
 
     public static function fields(array $model): array
     {
-        return FieldCatalog::withBirthDate($model['fields_definition']);
+        // Lieu inscrit dans le texte (« Fait à : ») : un blanc rendrait le document
+        // incomplet. Offline::receive reste tolerant, pour ne jamais refuser un
+        // document signe sur un appareil prepare avant cette regle.
+        return array_map(
+            static fn (array $field): array => $field['key'] === 'lieu' ? ['required' => true] + $field : $field,
+            FieldCatalog::withBirthDate($model['fields_definition'])
+        );
     }
 
     /** Date reelle au format AAAA-MM-JJ (celui des champs date du navigateur). */
@@ -30,6 +36,14 @@ final class DocumentForm
         return $date !== false && $date->format('Y-m-d') === $value && (int) $date->format('Y') >= 1900 && (int) $date->format('Y') <= 2200;
     }
 
+    /** Texte sur une seule ligne, toujours lisible : ni retour a la ligne, ni caractere de controle. */
+    public static function line(mixed $raw): string
+    {
+        $text = mb_scrub(is_scalar($raw) ? (string) $raw : '', 'UTF-8');
+
+        return trim((string) preg_replace('/[\p{Cc}\p{Z}\s\x{202A}-\x{202E}\x{2066}-\x{2069}]+/u', ' ', $text));
+    }
+
     /** Valeurs recues ; un champ masque a l'ecran n'est pas garde. */
     public static function read(array $fields, array $input): array
     {
@@ -37,7 +51,7 @@ final class DocumentForm
 
         foreach ($fields as $field) {
             $raw = $input[$field['key']] ?? '';
-            $values[$field['key']] = $field['type'] === 'checkbox' ? !empty($raw) : trim(is_scalar($raw) ? (string) $raw : '');
+            $values[$field['key']] = $field['type'] === 'checkbox' ? !empty($raw) : self::line($raw);
         }
 
         foreach ($fields as $field) {

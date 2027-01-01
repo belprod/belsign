@@ -47,11 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token === '') {
         $leave($back, [false, t('Votre session a expiré, veuillez réessayer.')]);
     }
 
-    $filters = [];
-
-    foreach (['client', 'nom', 'prenom', 'date_autorisation'] as $key) {
-        $filters[$key] = trim((string) ($_GET[$key] ?? ''));
-    }
+    $filters = DocumentRepository::filters($_GET);
 
     $all = ($_POST['all'] ?? '') === '1';
     $ids = is_array($_POST['ids'] ?? null) ? array_filter(array_map('intval', $_POST['ids'])) : [];
@@ -61,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $token === '') {
     }
 
     if ($action === 'download') {
-        $leave('/admin/export.php?' . http_build_query($all ? array_filter($filters, static fn ($v) => $v !== '') : ['ids' => implode(',', $ids)]));
+        $leave('/admin/export.php?' . http_build_query($all ? $filters : ['ids' => implode(',', $ids)]));
     }
 
     if (!in_array($action, ['send', 'delete'], true)) {

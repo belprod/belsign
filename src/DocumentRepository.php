@@ -248,6 +248,24 @@ final class DocumentRepository
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Filtres de l'historique lus dans l'adresse. Un seul endroit : une action
+     * sur « tous les documents trouves » doit porter sur la meme liste.
+     *
+     * @return array<string,string> filtres renseignes uniquement
+     */
+    public static function filters(array $query): array
+    {
+        $filters = [];
+
+        foreach (['client', 'nom', 'prenom', 'date_autorisation', 'a_verifier'] as $key) {
+            $value = $query[$key] ?? '';
+            $filters[$key] = is_string($value) ? trim($value) : '';
+        }
+
+        return array_filter($filters, static fn (string $v): bool => $v !== '');
+    }
+
     /** @return array{0:string,1:array<string,string>} clause WHERE et parametres */
     private static function conditions(array $filters): array
     {
@@ -278,6 +296,11 @@ final class DocumentRepository
         if (!empty($filters['date_autorisation'])) {
             $conditions[] = 'd.date_autorisation = :date_autorisation';
             $params[':date_autorisation'] = $filters['date_autorisation'];
+        }
+
+        // QR code de tournage : identite pas encore controlee par l'equipe.
+        if (!empty($filters['a_verifier'])) {
+            $conditions[] = "d.source = 'shoot' AND d.pdf_path IS NOT NULL AND d.checked_at IS NULL";
         }
 
         return [$conditions !== [] ? ' WHERE ' . implode(' AND ', $conditions) : '', $params];

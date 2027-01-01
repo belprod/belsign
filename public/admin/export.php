@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 use Belsign\Auth;
 use Belsign\DocumentArchive;
 use Belsign\DocumentRepository;
+use Belsign\Retention;
 
 /*
  * Export groupe des documents de l'historique (memes filtres que la
@@ -16,12 +17,7 @@ use Belsign\DocumentRepository;
 
 Auth::requireRole('admin');
 
-$filters = [
-    'client' => trim((string) ($_GET['client'] ?? '')),
-    'nom' => trim((string) ($_GET['nom'] ?? '')),
-    'prenom' => trim((string) ($_GET['prenom'] ?? '')),
-    'date_autorisation' => trim((string) ($_GET['date_autorisation'] ?? '')),
-];
+$filters = DocumentRepository::filters($_GET);
 
 // Selection de l'historique : seulement ces documents.
 if (is_string($_GET['ids'] ?? null)) {
@@ -49,7 +45,7 @@ fputcsv($csv, [
 
 // Un texte saisi commencant par = + - @ serait execute comme une formule par
 // Excel : l'apostrophe le force en texte.
-$cell = static fn (?string $v): string => preg_match('/^[\s]*[=+\-@]/u', (string) $v) === 1 ? "'" . $v : (string) $v;
+$cell = static fn (?string $v): string => preg_match('/^\s*[=+\-@]/', (string) $v) === 1 ? "'" . $v : (string) $v;
 $localTime = static fn (?string $utc): string => $utc
     ? (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s')
     : '';
@@ -61,7 +57,7 @@ foreach ($documents as $document) {
         format_date($document['date_autorisation']),
         $cell($document['prenom']),
         $cell($document['nom']),
-        $cell($document['client']),
+        $cell($document['client'] !== '' ? $document['client'] : Retention::clientName($document)),
         $cell($document['model_name']),
         $document['mineur'] ? t('Oui') : t('Non'),
         $cell(trim(($document['representant1_prenom'] ?? '') . ' ' . ($document['representant1_nom'] ?? ''))),

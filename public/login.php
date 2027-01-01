@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($email === '' || $password === '') {
             $error = t('Veuillez renseigner votre identifiant et votre mot de passe.');
         } else {
-            $locked = Auth::isLocked(strtolower($email), Auth::clientIp());
+            $locked = Auth::isLocked(Auth::loginIdentifier($email), Auth::clientIp());
             $result = $locked ? false : Auth::attempt($email, $password);
 
             if ($result !== false) {

@@ -270,7 +270,7 @@ final class DocumentPresenter
             h1 { font-size: 20px; margin: 0 0 12px; }
             h2 { font-size: 16px; margin: 0 0 10px; }
             h3 { font-size: 14px; margin: 0 0 8px; }
-            p { line-height: 1.5; margin: 0 0 10px; }
+            p { line-height: 1.35; margin: 0 0 8px; }
             ul, ol { margin: 0 0 10px; padding: 0 0 0 20px; list-style: none; counter-reset: li; }
             li[data-list] { position: relative; }
             li[data-list="bullet"]::before { content: "•"; position: absolute; left: -14px; }
@@ -284,11 +284,13 @@ final class DocumentPresenter
             .ql-align-center { text-align: center; }
             .ql-align-right { text-align: right; }
             .ql-align-justify { text-align: justify; }
+            p.ql-texte-petit, li.ql-texte-petit { font-size: 9.4px; line-height: 1.4; font-style: italic; }
+            p.ql-texte-petit { margin-bottom: 5px; }
             .doc-logo { margin-bottom: 16px; }
             .doc-logo img { max-width: 100%; height: auto; }
-            .signature-box { margin-top: 20px; }
-            .signature-box img { max-width: 220px; max-height: 90px; }
-            .proof { margin-top: 24px; font-size: 9px; color: #666666; }
+            .signature-box { margin-top: 4px; }
+            .signature-box img { max-width: 200px; max-height: 80px; }
+            .proof { margin-top: 6px; font-size: 9px; color: #666666; }
             .signature-placeholder { border: 1px solid #999999; padding: 20px; color: #999999; text-align: center; }
         ';
 

@@ -17,6 +17,7 @@ if (Auth::user() !== null) {
 }
 
 $sent = false;
+$account = null;
 $error = null;
 $email = '';
 
@@ -33,23 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         // Chaque demande compte, pour limiter les envois.
         Auth::recordFailure('reset:' . strtolower($email), $ip);
-        $user = UserRepository::findByEmail($email);
-
-        // Meme reponse que le compte existe ou non : impossible de deviner
-        // quelles adresses ont un compte.
-        if ($user !== null && $user['active']) {
-            $lang = $user['lang'] ?? null;
-            $token = Tokens::create('reset', $user['email'], ['user_id' => $user['id']]);
-            $link = Tokens::url('/reinitialiser.php', ['token' => $token]);
-
-            Mailer::send(
-                $user['email'],
-                t('Réinitialisation de votre mot de passe {app}', ['app' => Branding::name()], $lang),
-                t("Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n{lien}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email : votre mot de passe actuel reste valable.", ['lien' => $link], $lang),
-                layout: ['button' => t('Choisir un mot de passe', [], $lang), 'url' => $link, 'lang' => $lang]
-            );
-        }
-
+        $account = UserRepository::findByEmail($email);
         $sent = true;
     }
 }
@@ -77,3 +62,24 @@ ob_start();
 <?php endif; ?>
 <?php
 Layout::authPage(t('Mot de passe oublié'), (string) ob_get_clean());
+
+// Meme reponse que le compte existe ou non : impossible de deviner quelles
+// adresses ont un compte. L'envoi, plus long, se fait une fois la page
+// affichee (si l'hebergement le permet), pour que l'attente ne le dise pas.
+if ($account !== null && $account['active']) {
+    session_write_close();
+
+    if (function_exists('fastcgi_finish_request')) {
+        fastcgi_finish_request();
+    }
+
+    $lang = $account['lang'] ?? null;
+    $link = Tokens::url('/reinitialiser.php', ['token' => Tokens::create('reset', $account['email'], ['user_id' => $account['id']])]);
+
+    Mailer::send(
+        $account['email'],
+        t('Réinitialisation de votre mot de passe {app}', ['app' => Branding::name()], $lang),
+        t("Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n{lien}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email : votre mot de passe actuel reste valable.", ['lien' => $link], $lang),
+        layout: ['button' => t('Choisir un mot de passe', [], $lang), 'url' => $link, 'lang' => $lang]
+    );
+}

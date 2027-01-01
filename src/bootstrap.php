@@ -48,7 +48,7 @@ function config(string $key, mixed $default = null): mixed
  */
 function e(?string $value): string
 {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 /**
@@ -153,6 +153,9 @@ if (PHP_SAPI !== 'cli') {
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
         ini_set('session.gc_maxlifetime', (string) $lifetime);
+        // Certains hebergeurs coupent ce nettoyage, qu'ils ne font que dans leur propre dossier.
+        ini_set('session.gc_probability', '1');
+        ini_set('session.gc_divisor', '100');
 
         session_set_cookie_params([
             'lifetime' => 0,

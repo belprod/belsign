@@ -52,6 +52,7 @@ Les durées sont enregistrées avec chaque document à sa création : modifier u
 
 - **À distance** : l'adresse email sert à envoyer le lien et le code. Elle est aussi inscrite dans le PDF, comme preuve, et suit donc la durée de conservation du document.
 - **Valeur de la signature** : c'est une signature électronique simple. Le code prouve l'accès à l'adresse email, pas l'identité. Faites valider cet usage par votre avocat, surtout pour une personne mineure : Belsign ne vérifie pas le lien avec le représentant légal.
+- **Saisies jamais signées** : elles contiennent déjà des données personnelles. Pour un QR code, un lien les supprime toutes depuis sa page ; les autres sont signalées dans *Conservation*.
 - **QR code** : vérifiez chaque personne sur place ; c'est ce contrôle qui relie la signature à la bonne personne.
 - **Hors connexion** : jusqu'à leur envoi, les documents n'existent que sur l'appareil, sous forme chiffrée. Si l'appareil est perdu, ils y restent illisibles, mais ils sont à refaire signer.
 

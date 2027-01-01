@@ -32,7 +32,7 @@ header('Cache-Control: private, no-store');
 $token = $_GET['l'] ?? null;
 $link = SigningLinks::findByToken($token);
 
-$page = static function (string $title, string $body, string $container = 'container') : never {
+$page = static function (string $title, string $body, string $container = 'container', bool $keepOpen = true) : never {
     ?>
 <!doctype html>
 <html lang="<?= e(\Belsign\I18n::lang()) ?>">
@@ -47,8 +47,10 @@ $page = static function (string $title, string $body, string $container = 'conta
     <?= Nav::signing(false) ?>
     <?= $container !== '' ? '<div class="' . $container . '">' . $body . '</div>' : $body ?>
     <script nonce="<?= e(csp_nonce()) ?>">
+        <?php if ($keepOpen): ?>
         // Lecture longue : la session reste ouverte tant que la page l'est.
         setInterval(function () { fetch('/ping.php', { credentials: 'same-origin', cache: 'no-store' }).catch(function () {}); }, 300000);
+        <?php endif; ?>
         // Un seul envoi, meme en cas de double clic.
         document.querySelectorAll('form').forEach(function (form) {
             form.addEventListener('submit', function (e) {
@@ -75,14 +77,14 @@ if ($link === null) {
 
 $linkId = (int) $link['id'];
 $remote = $link['type'] === 'remote';
-$session = (array) ($_SESSION['signing'][$linkId] ?? []);
+$session = SigningLinks::session($linkId);
 $self = '/signer.php?l=' . rawurlencode((string) $token);
 $go = static function () use ($self): never {
     header('Location: ' . $self);
     exit;
 };
 $save = static function (array $data) use ($linkId): void {
-    $_SESSION['signing'][$linkId] = $data;
+    $_SESSION['signing'][$linkId] = $data + ['at' => time()];
 };
 $unlocked = !empty($session['ok']);
 
@@ -122,7 +124,8 @@ if ($signed) {
             . '<button type="submit" class="button button--secondary" name="action" value="next">' . e(t('Faire signer une autre personne sur cet appareil')) . '</button></form>';
     }
 
-    $page(t('Document signé'), $body . '</div>');
+    // Document signe : sur un appareil partage, l'acces se referme apres une heure.
+    $page(t('Document signé'), $body . '</div>', keepOpen: false);
 }
 
 // ---------- Lien utilisable ? ----------
@@ -228,7 +231,17 @@ if ($document === null) {
         $values = DocumentForm::read($all, $fixed + $_POST);
         $errors = DocumentForm::validate($all, $values);
 
-        if ($errors === []) {
+        // QR code : formulaire ouvert a tous. Un nom n'est pas une adresse internet.
+        foreach ($remote ? [] : ['prenom', 'nom', 'representant1_prenom', 'representant1_nom', 'representant2_prenom', 'representant2_nom'] as $key) {
+            if (preg_match('~://|www\.~i', (string) ($values[$key] ?? '')) === 1) {
+                $errors[$key] ??= t('Ce champ ne peut pas contenir de lien.');
+            }
+        }
+
+        if ($errors === [] && !$remote && !SigningLinks::allowDraft($link, Auth::clientIp())) {
+            http_response_code(429);
+            $error = t('Trop de saisies depuis cette connexion. Réessayez dans quelques minutes, ou prévenez l\'équipe du tournage.');
+        } elseif ($errors === []) {
             $id = DocumentForm::create($model, $values, (int) $link['created_by'], [
                 'source' => $link['type'], 'link_id' => $linkId, 'proof' => $remote ? $link['email'] : null,
             ]);
@@ -243,7 +256,7 @@ if ($document === null) {
 
         // Une erreur sur un champ non affiche ne doit pas bloquer en silence.
         $hidden = array_diff_key($errors, array_flip(array_column($shown, 'key')));
-        $error = $hidden !== [] ? t('Ce lien est mal préparé : prévenez la personne qui vous l\'a transmis.') : null;
+        $error = $hidden !== [] ? t('Ce lien est mal préparé : prévenez la personne qui vous l\'a transmis.') : $error;
     }
 
     $page($model['name'], '<p class="step-indicator">' . e(t('Étape 1 sur 2 — Vos informations')) . '</p><h1>' . e($model['name']) . '</h1>' . $errorHtml($error)

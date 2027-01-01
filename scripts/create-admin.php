@@ -45,6 +45,6 @@ if ($stmt->fetch()) {
 $stmt = $db->prepare(
     'INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)'
 );
-$stmt->execute([$email, password_hash($password, PASSWORD_DEFAULT), 'admin']);
+$stmt->execute([$email, \Belsign\Auth::hash($password), 'admin']);
 
 echo "Administrateur cree : {$email}\n";

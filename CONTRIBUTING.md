@@ -72,4 +72,10 @@ Points d'architecture :
 - **Base** : SQLite, un seul fichier, `storage/database.sqlite`.
 - **Contenu des modèles** : du HTML produit par l'éditeur Quill. Il est converti en document final par `ContentRenderer`, puis en PDF par `DocumentPresenter` avec Dompdf.
 - **Champs disponibles** : un catalogue fixe, `FieldCatalog`. Le formulaire de saisie d'un modèle est déduit des champs insérés dans son texte et de ses options.
+- **Formulaire de saisie** : `DocumentForm` lit, contrôle et enregistre les informations pour les quatre façons de signer (sur place, lien, QR code, hors connexion). Toute nouvelle règle s'y ajoute.
+- **Signature sans compte** : `SigningLinks` et `public/signer.php`.
+- **Hors connexion** : le document est affiché deux fois, par le navigateur (`public/assets/js/`) puis par le serveur, qui refait le PDF. Les deux rendus doivent rester identiques, et `Offline::receive` ne doit jamais refuser un document déjà signé à cause d'une nouvelle règle.
+- **Emails** : `Mailer` reçoit le texte, `EmailLayout` en déduit la version HTML.
+- **Historique** : les filtres passent par `DocumentRepository::filters`, utilisé aussi par l'export et les actions groupées.
+- **Conservation** : `Retention` calcule les échéances ; rien n'est supprimé automatiquement.
 - **Mises à jour de la base** : `Migrator`, déclenché automatiquement quand `SCHEMA_VERSION` augmente.

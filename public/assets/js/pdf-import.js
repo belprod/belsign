@@ -26,8 +26,9 @@ export class ImportError extends Error {
 }
 
 export async function readPdf(file) {
-    const pdfjs = await import('../vendor/pdfjs/pdf.min.js');
-    pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js', import.meta.url).href;
+    const version = new URL(import.meta.url).search; // ?v= : jamais une ancienne copie
+    const pdfjs = await import('../vendor/pdfjs/pdf.min.js' + version);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js' + version, import.meta.url).href;
 
     if (/\.(pages|docx?|odt|rtf)$/i.test(file.name || '')) { throw new ImportError('format'); }
 

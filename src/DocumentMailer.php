@@ -7,6 +7,8 @@ namespace Belsign;
 /** Copies du PDF signe par email, selon les options du modele. */
 final class DocumentMailer
 {
+    private const COPIES_PER_ADDRESS = 5;
+
     /**
      * @param bool $onlyFailed nouvel essai : seulement les copies pas encore parties
      * @return bool faux si au moins un envoi a echoue
@@ -18,7 +20,7 @@ final class DocumentMailer
         $ok = true;
 
         if (!empty($model['email_copy_signer']) && !empty($document['email']) && !($onlyFailed && $document['email_sent'])) {
-            $sent = Mailer::sendDocumentCopy((string) $document['email'], $signer, $model['name'], $pdf, $filename);
+            $sent = ($onlyFailed || !self::tooManyCopies($document)) && Mailer::sendDocumentCopy((string) $document['email'], $model['name'], $pdf, $filename);
             DocumentRepository::setEmailSent($id, $sent);
             $ok = $sent;
         }
@@ -33,6 +35,22 @@ final class DocumentMailer
         }
 
         return $ok;
+    }
+
+    /**
+     * QR code : pas plus de quelques copies vers une meme adresse (une famille),
+     * pour qu'il ne serve pas a inonder quelqu'un. L'equipe peut toujours renvoyer.
+     */
+    private static function tooManyCopies(array $document): bool
+    {
+        if (($document['source'] ?? '') !== 'shoot') {
+            return false;
+        }
+
+        $stmt = Db::connection()->prepare('SELECT COUNT(*) FROM documents WHERE link_id = ? AND lower(email) = lower(?) AND email_sent = 1');
+        $stmt->execute([$document['link_id'], $document['email']]);
+
+        return (int) $stmt->fetchColumn() >= self::COPIES_PER_ADDRESS;
     }
 
     /** Une copie demandee n'est pas partie : un nouvel essai est possible. */

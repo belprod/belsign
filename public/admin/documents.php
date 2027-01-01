@@ -11,17 +11,12 @@ use Belsign\DocumentPresenter;
 use Belsign\DocumentRepository;
 use Belsign\DocumentSelection;
 use Belsign\ModelRepository;
+use Belsign\Retention;
 
 $user = Auth::requireRole('admin');
 
-$filters = [
-    'client' => trim((string) ($_GET['client'] ?? '')),
-    'nom' => trim((string) ($_GET['nom'] ?? '')),
-    'prenom' => trim((string) ($_GET['prenom'] ?? '')),
-    'date_autorisation' => trim((string) ($_GET['date_autorisation'] ?? '')),
-];
-
-$query = array_filter($filters, static fn ($v) => $v !== '');
+$query = DocumentRepository::filters($_GET);
+$filters = $query + ['client' => '', 'nom' => '', 'prenom' => '', 'date_autorisation' => '', 'a_verifier' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $document = DocumentRepository::find((int) ($_POST['id'] ?? 0));
@@ -45,6 +40,7 @@ $total = DocumentRepository::count($filters);
 $pages = max(1, (int) ceil($total / BELSIGN_PER_PAGE));
 $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
 $documents = DocumentRepository::search($filters, BELSIGN_PER_PAGE, ($page - 1) * BELSIGN_PER_PAGE);
+$unchecked = DocumentRepository::count(['a_verifier' => '1']);
 $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
 ?>
 <!doctype html>
@@ -95,6 +91,12 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
                     <input type="date" id="date_autorisation" name="date_autorisation" value="<?= e($filters['date_autorisation']) ?>">
                 </div>
             </div>
+            <?php if ($unchecked > 0 || $filters['a_verifier'] !== ''): ?>
+                <div class="checkbox-field">
+                    <input type="checkbox" id="a_verifier" name="a_verifier" value="1"<?= $filters['a_verifier'] !== '' ? ' checked' : '' ?>>
+                    <label for="a_verifier"><?= e(t('Seulement les signatures par QR code à vérifier ({n})', ['n' => $unchecked])) ?></label>
+                </div>
+            <?php endif; ?>
             <button type="submit"><?= e(t('Rechercher')) ?></button>
             <a href="/admin/documents.php"><?= e(t('Réinitialiser')) ?></a>
         </form>
@@ -128,9 +130,9 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
                                     <?= DocumentSelection::tags($document) ?>
                                 </td>
                                 <td data-label="<?= e(t('Date')) ?>"><?= e(format_date($document['date_autorisation'])) ?></td>
-                                <td class="table-cards__wrap" data-label="<?= e(t('Modèle')) ?>"><?= e($document['model_name']) ?></td>
-                                <td data-label="<?= e(t('Client')) ?>"><?= e($document['client']) ?></td>
-                                <td data-label="<?= e(t('Copie email')) ?>">
+                                <td class="table-cards__wrap" data-label="<?= e(t('Modèle')) ?>"><?= e($document['client'] === '' ? (explode(' - ', (string) $document['model_name'], 2)[1] ?? $document['model_name']) : $document['model_name']) ?></td>
+                                <td data-label="<?= e(t('Client')) ?>"><?= e($document['client'] !== '' ? $document['client'] : Retention::clientName($document)) ?></td>
+                                <td class="table-cards__wrap" data-label="<?= e(t('Copie email')) ?>">
                                     <?php if (!empty($document['email']) && ($document['email_sent'] || $document['email_copy_signer'])): ?>
                                         <?= e($document['email']) ?>
                                         <?= $document['email_sent'] ? '✓' : ($document['pdf_path'] ? '(' . e(t('échec')) . ')' : '') ?>
@@ -138,7 +140,7 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
                                         —
                                     <?php endif; ?>
                                 </td>
-                                <td data-label="<?= e(t('Créé par')) ?>"><?= e($document['created_by_email'] ?? '—') ?></td>
+                                <td class="table-cards__wrap" data-label="<?= e(t('Créé par')) ?>"><?= e($document['created_by_email'] ?? '—') ?></td>
                                 <td class="table-cards__actions" data-label="">
                                     <?php if ($document['pdf_path']): ?>
                                         <a href="/app/pdf.php?document=<?= (int) $document['id'] ?>">PDF</a>

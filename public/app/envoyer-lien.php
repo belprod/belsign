@@ -8,7 +8,6 @@ use Belsign\Auth;
 use Belsign\Branding;
 use Belsign\DocumentForm;
 use Belsign\I18n;
-use Belsign\Mailer;
 use Belsign\ModelRepository;
 use Belsign\Nav;
 use Belsign\SigningLinks;
@@ -44,6 +43,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         header('Location: /app/envoyer-lien.php');
         exit;
+    } elseif ($action === 'remind') {
+        $link = SigningLinks::find((int) ($_POST['id'] ?? 0));
+        $sent = $link !== null && SigningLinks::canManage($link, $user) ? SigningLinks::remind($link) : null;
+
+        if ($sent !== null) {
+            $_SESSION['flash_link'] = $sent
+                ? ['ok' => true, 'text' => t('Nouveau lien envoyé à {email}. Le précédent ne fonctionne plus.', ['email' => $link['email']])]
+                : ['ok' => false, 'text' => t('L\'envoi a échoué. Vérifiez l\'adresse et les réglages d\'email du serveur.')];
+        }
+
+        header('Location: /app/envoyer-lien.php');
+        exit;
     } elseif ($action === 'send' && $model !== null) {
         foreach ($values as $key => $empty) {
             $values[$key] = trim((string) ($_POST[$key] ?? ''));
@@ -72,26 +83,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         if ($errors === []) {
-            $link = SigningLinks::createRemote($model, $values['email'], $asked + ['prenom' => $values['prenom'], 'nom' => $values['nom']], $values['lang'], (int) $user['id']);
-            $sent = Mailer::send(
-                $values['email'],
-                t('Document à signer : {titre}', ['titre' => $model['name']], $values['lang']),
-                t('Bonjour,', [], $values['lang']) . "\n\n"
-                . ($values['message'] !== '' ? $values['message'] . "\n\n" : '')
-                . t("{app} vous invite à lire et signer le document « {titre} ».\n\nOuvrez ce lien sur votre téléphone ou votre ordinateur. Il est personnel, et valable {n} jours :\n{lien}\n\nUne question ? Écrivez à {contact}.", [
-                    'app' => Branding::name(), 'titre' => $model['name'], 'n' => SigningLinks::REMOTE_DAYS, 'lien' => $link['url'], 'contact' => $user['email'],
-                ], $values['lang']),
-                layout: ['button' => t('Lire et signer', [], $values['lang']), 'url' => $link['url'], 'lang' => $values['lang']]
-            );
-
-            if ($sent) {
+            if (SigningLinks::invite($model, $values['email'], $asked + ['prenom' => $values['prenom'], 'nom' => $values['nom']], $values['lang'], (int) $user['id'], (string) $user['email'], $values['message'])) {
                 $_SESSION['flash_link'] = ['ok' => true, 'text' => t('Lien envoyé à {email}.', ['email' => $values['email']])];
                 header('Location: /app/envoyer-lien.php');
                 exit;
             }
 
-            // Email jamais parti : le lien ne reste pas ouvert pour rien.
-            SigningLinks::revoke($link['id']);
             $errors[] = t('L\'envoi a échoué. Vérifiez l\'adresse et les réglages d\'email du serveur.');
         }
     }
@@ -169,8 +166,8 @@ $states = [
                                 <span class="dash-tag<?= $state === 'open' ? ' dash-tag--warn' : '' ?>"><?= e($states[$state]) ?></span>
                                 <span class="muted"><?= e($link['model_name']) ?><?php if ($state === 'open'): ?> · <?= e(t('jusqu\'au {date}', ['date' => format_date(\Belsign\ActivityLog::day($link['expires_at']))])) ?><?php endif; ?></span>
                             </div>
-                            <?php if ($state === 'open'): ?>
-                                <form method="post"><?= Auth::csrfField() ?><input type="hidden" name="id" value="<?= (int) $link['id'] ?>"><button type="submit" class="link-button" name="action" value="revoke"><?= e(t('Annuler')) ?></button></form>
+                            <?php if (in_array($state, ['open', 'expired'], true)): ?>
+                                <form method="post" class="link-actions"><?= Auth::csrfField() ?><input type="hidden" name="id" value="<?= (int) $link['id'] ?>"><button type="submit" class="link-button" name="action" value="remind"><?= e(t('Relancer')) ?></button><?php if ($state === 'open'): ?><button type="submit" class="link-button" name="action" value="revoke"><?= e(t('Annuler')) ?></button><?php endif; ?></form>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

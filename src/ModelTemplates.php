@@ -109,16 +109,16 @@ final class ModelTemplates
         $contact = htmlspecialchars(trim((string) Settings::get('privacy_contact', '')), ENT_QUOTES, 'UTF-8');
 
         if ($lang === 'en') {
-            return '<p><strong>Personal data</strong></p>'
-                . '<p>The information in this document is processed by ' . $c . ', the data controller, to manage and prove this authorisation, on the basis of my consent and then of the legitimate interest in keeping proof of it. '
+            return '<p class="ql-texte-petit"><strong>Personal data</strong></p>'
+                . '<p class="ql-texte-petit">The information in this document is processed by ' . $c . ', the data controller, to manage and prove this authorisation, on the basis of my consent and then of the legitimate interest in keeping proof of it. '
                 . 'It is kept for the duration of the authorisation and then for {annees} years and, if the person is a minor, at least until they turn {age}. '
                 . 'It is only accessible to the people in charge of the production and their service providers. '
                 . 'I may ask to access, correct or erase this data, object to or restrict its processing, and withdraw my consent for the future, by contacting ' . ($contact !== '' ? $contact : $c) . '. '
                 . 'I may also lodge a complaint with the data protection authority (in France, the CNIL: www.cnil.fr).</p>';
         }
 
-        return '<p><strong>Données personnelles</strong></p>'
-            . '<p>Les informations de ce document sont traitées par ' . $c . ', responsable du traitement, pour gérer et prouver la présente autorisation, sur la base de mon consentement, puis de l\'intérêt légitime à en garder la preuve. '
+        return '<p class="ql-texte-petit"><strong>Données personnelles</strong></p>'
+            . '<p class="ql-texte-petit">Les informations de ce document sont traitées par ' . $c . ', responsable du traitement, pour gérer et prouver la présente autorisation, sur la base de mon consentement, puis de l\'intérêt légitime à en garder la preuve. '
             . 'Elles sont conservées pendant la durée de l\'autorisation, puis {annees} ans et, si la personne est mineure, au moins jusqu\'à ses {age} ans. '
             . 'Elles sont réservées aux personnes chargées de la production et à leurs prestataires. '
             . 'Je peux demander l\'accès à ces données, leur rectification, leur effacement ou la limitation de leur traitement, m\'y opposer, et retirer mon consentement pour l\'avenir, en m\'adressant à ' . ($contact !== '' ? $contact : $c) . '. '

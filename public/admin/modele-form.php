@@ -283,7 +283,7 @@ $fieldGroups = FieldCatalog::groups();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($values['name'] !== '' ? $values['name'] : t('Nouveau modèle')) ?> — <?= e(\Belsign\Branding::name()) ?></title>
     <?= \Belsign\Branding::head() ?>
-    <link rel="stylesheet" href="/assets/vendor/quill/quill.snow.css">
+    <link rel="stylesheet" href="/assets/vendor/quill/quill.snow.css?v=<?= e(BELSIGN_VERSION) ?>">
 </head>
 <body class="editor-body">
     <?= Nav::render($user) ?>
@@ -350,6 +350,7 @@ $fieldGroups = FieldCatalog::groups();
                         <button type="button" class="ql-bold" title="<?= e(t('Gras')) ?>"></button>
                         <button type="button" class="ql-italic" title="<?= e(t('Italique')) ?>"></button>
                         <button type="button" class="ql-underline" title="<?= e(t('Souligné')) ?>"></button>
+                        <button type="button" class="ql-texte" value="petit" title="<?= e(t('Petit texte en italique, pour les mentions légales')) ?>"><?= e(t('petit')) ?></button>
                     </span>
                     <span class="ql-formats">
                         <button type="button" class="ql-list" value="bullet" title="<?= e(t('Liste à puces')) ?>"></button>
@@ -548,7 +549,7 @@ $fieldGroups = FieldCatalog::groups();
         </div>
     </form>
 
-    <script src="/assets/vendor/quill/quill.js"></script>
+    <script src="/assets/vendor/quill/quill.js?v=<?= e(BELSIGN_VERSION) ?>"></script>
     <script nonce="<?= e(csp_nonce()) ?>">
         (function () {
             // Catalogue genere par le serveur (src/FieldCatalog.php) : seule
@@ -651,6 +652,12 @@ $fieldGroups = FieldCatalog::groups();
             Quill.register(new Parchment.ClassAttributor('condition', 'ql-condition', {
                 scope: Parchment.Scope.BLOCK,
                 whitelist: ['mineur']
+            }), true);
+
+            // Petit texte en italique : paragraphe entier (classe ql-texte-petit).
+            Quill.register(new Parchment.ClassAttributor('texte', 'ql-texte', {
+                scope: Parchment.Scope.BLOCK,
+                whitelist: ['petit']
             }), true);
 
             var quill = new Quill('#content-quill', {
@@ -932,7 +939,10 @@ $fieldGroups = FieldCatalog::groups();
                 var blot = before ? Quill.find(before) : null;
 
                 if (blot) {
-                    quill.updateContents(new Delta().retain(quill.getIndex(blot)).concat(delta).concat(new Delta().insert('\n')), 'user');
+                    // Un paragraphe mis en forme garde deja son retour a la ligne final.
+                    var last = delta.ops[delta.ops.length - 1];
+                    var closed = typeof last.insert === 'string' && /\n$/.test(last.insert);
+                    quill.updateContents(new Delta().retain(quill.getIndex(blot)).concat(delta).concat(new Delta(closed ? [] : [{ insert: '\n' }])), 'user');
                 } else {
                     quill.insertText(quill.getLength(), '\n', 'user');
                     quill.updateContents(new Delta().retain(quill.getLength() - 1).concat(delta), 'user');

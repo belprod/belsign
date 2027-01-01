@@ -6,8 +6,8 @@ Les correctifs de sécurité sont publiés pour la **dernière version** de Bels
 
 | Version | Correctifs de sécurité |
 |---|---|
-| 1.1.x | ✅ |
-| 1.0.x | Mettez à jour vers la 1.1.x |
+| 1.5.x | ✅ |
+| 1.4.x et antérieures | Mettez à jour vers la 1.5.x |
 
 ## Signaler une faille
 

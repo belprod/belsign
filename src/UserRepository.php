@@ -46,7 +46,7 @@ final class UserRepository
         );
         $stmt->execute([
             ':email' => strtolower(trim($data['email'])),
-            ':password_hash' => password_hash($data['password'], PASSWORD_DEFAULT),
+            ':password_hash' => Auth::hash($data['password']),
             ':role' => $data['role'],
             ':active' => $data['active'] ? 1 : 0,
             ':lang' => I18n::valid($data['lang'] ?? null) ? $data['lang'] : null,
@@ -70,7 +70,7 @@ final class UserRepository
     {
         Db::connection()
             ->prepare("UPDATE users SET password_hash = ?, password_changed_at = datetime('now'), updated_at = datetime('now') WHERE id = ?")
-            ->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+            ->execute([Auth::hash($password), $id]);
     }
 
     public static function enableTotp(int $id, string $secret, int $step): void

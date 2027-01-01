@@ -124,7 +124,7 @@ ob_start();
     <button type="submit"><?= e(t('Activer la double authentification')) ?></button>
 </form>
 <p class="auth-link"><a href="/logout.php"><?= e(t('Se déconnecter')) ?></a></p>
-<script src="/assets/vendor/qrcode/qrcode.min.js"></script>
+<script src="/assets/vendor/qrcode/qrcode.min.js?v=<?= e(BELSIGN_VERSION) ?>"></script>
 <script nonce="<?= e(csp_nonce()) ?>">
     (function () {
         var box = document.getElementById('qr');

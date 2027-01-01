@@ -11,11 +11,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 
 use Belsign\Auth;
+use Belsign\SigningLinks;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
 $user = Auth::user();
+
+// Signature sans compte en cours dans ce navigateur : prolongee aussi.
+foreach (array_keys((array) ($_SESSION['signing'] ?? [])) as $linkId) {
+    SigningLinks::session((int) $linkId);
+}
 
 if ($user === null || ($user['role'] === 'admin' && empty($user['totp_enabled_at']))) {
     http_response_code(401);

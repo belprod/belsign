@@ -255,7 +255,7 @@ return [
 
     // ---------- Emails des documents ----------
     'Votre document signé : {titre}' => 'Your signed document: {titre}',
-    "Bonjour {nom},\n\nVeuillez trouver ci-joint une copie du document que vous venez de signer :\n« {titre} ».\n\nCordialement." => "Hello {nom},\n\nPlease find attached a copy of the document you have just signed:\n\"{titre}\".\n\nKind regards.",
+    "Bonjour,\n\nVeuillez trouver ci-joint une copie du document que vous venez de signer :\n« {titre} ».\n\nCordialement." => "Hello,\n\nPlease find attached a copy of the document you have just signed:\n\"{titre}\".\n\nKind regards.",
     'Document signé par {nom} : {titre}' => 'Document signed by {nom}: {titre}',
     "Bonjour,\n\n{nom} vient de signer le document « {titre} ».\nVous en trouverez une copie ci-jointe.\n\nCordialement." => "Hello,\n\n{nom} has just signed the document \"{titre}\".\nPlease find a copy attached.\n\nKind regards.",
 
@@ -856,4 +856,19 @@ return [
     'Le bouton ne s\'ouvre pas ? Copiez cette adresse dans votre navigateur :' => 'Button not opening? Copy this address into your browser:',
     'Votre code' => 'Your code',
     'Voir la liste' => 'View the list',
+
+    // Relance, signatures a verifier (1.5.0)
+    'Seulement les signatures par QR code à vérifier ({n})' => 'Only QR code signatures to check ({n})',
+    '{n} signature par QR code à vérifier.' => '{n} QR code signature to check.',
+    '{n} signatures par QR code à vérifier.' => '{n} QR code signatures to check.',
+    'Rappel, document à signer : {titre}' => 'Reminder, document to sign: {titre}',
+    "{app} attend votre signature pour le document « {titre} ».\n\nOuvrez ce nouveau lien sur votre téléphone ou votre ordinateur. Il est personnel, et valable {n} jours :\n{lien}\n\nLe lien précédent ne fonctionne plus.\n\nUne question ? Écrivez à {contact}." => "{app} is waiting for your signature on the document “{titre}”.\n\nOpen this new link on your phone or computer. It is personal, and valid for {n} days:\n{lien}\n\nThe previous link no longer works.\n\nAny questions? Write to {contact}.",
+    'Nouveau lien envoyé à {email}. Le précédent ne fonctionne plus.' => 'New link sent to {email}. The previous one no longer works.',
+    'Relancer' => 'Send again',
+    'Ce champ ne peut pas contenir de lien.' => 'This field cannot contain a link.',
+    'Trop de saisies depuis cette connexion. Réessayez dans quelques minutes, ou prévenez l\'équipe du tournage.' => 'Too many entries from this connection. Try again in a few minutes, or tell the shoot team.',
+    'Supprimer les saisies non signées ? Une personne en train de signer devra recommencer.' => 'Delete unsigned entries? Anyone currently signing will have to start again.',
+    'Supprimer les saisies non signées' => 'Delete unsigned entries',
+    'petit' => 'small',
+    'Petit texte en italique, pour les mentions légales' => 'Small italic text, for legal notices',
 ];

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\Auth;
 use Belsign\Dashboard;
+use Belsign\DocumentRepository;
 use Belsign\Nav;
 use Belsign\Retention;
 use Belsign\Updater;
@@ -20,6 +21,7 @@ $recent = Dashboard::recent(6);
 // Verification au plus toutes les 6 heures, sans retarder la page.
 $latest = Updater::latest(false, 3);
 $expired = Retention::count('expired');
+$unchecked = DocumentRepository::count(['a_verifier' => '1']);
 
 $monthMax = max([1, ...array_column($months, 'count')]);
 $clientMax = max([1, ...array_column($clients, 'count')]);
@@ -56,6 +58,13 @@ $plural = static fn (int $n, string $one, string $many): string => e(t($n > 1 ||
             <a class="update-notice update-notice--warn" href="/admin/conservation.php">
                 <strong><?= $plural($expired, '{n} document a dépassé sa durée de conservation.', '{n} documents ont dépassé leur durée de conservation.') ?></strong>
                 <span><?= e(t('Voir et décider')) ?> →</span>
+            </a>
+        <?php endif; ?>
+
+        <?php if ($unchecked > 0): ?>
+            <a class="update-notice update-notice--warn" href="/admin/documents.php?a_verifier=1">
+                <strong><?= $plural($unchecked, '{n} signature par QR code à vérifier.', '{n} signatures par QR code à vérifier.') ?></strong>
+                <span><?= e(t('Voir la liste')) ?> →</span>
             </a>
         <?php endif; ?>
 

@@ -16,7 +16,9 @@ final class SignatureRepository
 
     /** Taille max d'une signature recue (data URI), et de l'image. */
     private const MAX_DATA_URI = 600_000;
-    private const MAX_DIMENSION = 3000;
+    /** Taille exacte du cadre de signature : au-dela, l'image ne vient pas de l'application. */
+    private const MAX_WIDTH = 1200;
+    private const MAX_HEIGHT = 600;
 
     /**
      * Verifie une signature recue du navigateur (data URI PNG) et la
@@ -32,7 +34,7 @@ final class SignatureRepository
         $binary = base64_decode(substr($dataUri, strlen('data:image/png;base64,')), true);
         $info = $binary !== false ? @getimagesizefromstring($binary) : false;
 
-        if ($info === false || $info[2] !== IMAGETYPE_PNG || $info[0] > self::MAX_DIMENSION || $info[1] > self::MAX_DIMENSION) {
+        if ($info === false || $info[2] !== IMAGETYPE_PNG || $info[0] > self::MAX_WIDTH || $info[1] > self::MAX_HEIGHT) {
             return null;
         }
 

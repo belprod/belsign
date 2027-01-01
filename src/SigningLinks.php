@@ -22,6 +22,10 @@ final class SigningLinks
     private const CODE_SENDS = 5;
     /** Au-dela, un QR code diffuse par erreur ne remplit plus la base. */
     private const SHOOT_MAX = 500;
+    /** Saisies commencees sans etre signees : plafond a part, pour qu'elles ne
+     *  bloquent pas les signatures, et limite par connexion internet. */
+    private const DRAFTS_MAX = 2000;
+    private const DRAFTS_PER_IP = 60;
     /** Delai de conservation des liens termines (jours). */
     private const KEEP_DAYS = 30;
 
@@ -35,6 +39,68 @@ final class SigningLinks
         ], $userId);
 
         return ['id' => $id, 'url' => self::url($token, $lang)];
+    }
+
+    /**
+     * Cree un lien et l'envoie. Si l'email ne part pas, le lien est annule.
+     *
+     * @param array<string,string> $prefill
+     */
+    public static function invite(array $model, string $email, array $prefill, string $lang, int $userId, string $contact, string $message = '', bool $reminder = false): bool
+    {
+        $link = self::createRemote($model, $email, $prefill, $lang, $userId);
+        $vars = ['app' => Branding::name(), 'titre' => $model['name'], 'n' => self::REMOTE_DAYS, 'lien' => $link['url'], 'contact' => $contact];
+        $sent = Mailer::send(
+            $email,
+            $reminder ? t('Rappel, document à signer : {titre}', $vars, $lang) : t('Document à signer : {titre}', $vars, $lang),
+            t('Bonjour,', [], $lang) . "\n\n" . ($message !== '' ? $message . "\n\n" : '')
+            . ($reminder
+                ? t("{app} attend votre signature pour le document « {titre} ».\n\nOuvrez ce nouveau lien sur votre téléphone ou votre ordinateur. Il est personnel, et valable {n} jours :\n{lien}\n\nLe lien précédent ne fonctionne plus.\n\nUne question ? Écrivez à {contact}.", $vars, $lang)
+                : t("{app} vous invite à lire et signer le document « {titre} ».\n\nOuvrez ce lien sur votre téléphone ou votre ordinateur. Il est personnel, et valable {n} jours :\n{lien}\n\nUne question ? Écrivez à {contact}.", $vars, $lang)),
+            layout: ['button' => t('Lire et signer', [], $lang), 'url' => $link['url'], 'lang' => $lang]
+        );
+
+        if (!$sent) {
+            // Email jamais parti : le lien ne reste pas ouvert pour rien.
+            self::revoke($link['id']);
+        }
+
+        return $sent;
+    }
+
+    /**
+     * Relance : nouveau lien de 7 jours, l'ancien ne fonctionne plus.
+     *
+     * @return bool|null envoye ou non ; null si le lien n'est plus a relancer
+     *   (deja signe, annule, ou deja relance par un double clic)
+     */
+    public static function remind(array $link): ?bool
+    {
+        $model = ModelRepository::find((int) $link['model_id']);
+        $document = $link['document_id'] ? DocumentRepository::find((int) $link['document_id']) : null;
+
+        if ($link['type'] !== 'remote' || $model === null || ($document !== null && DocumentRepository::isLocked($document)) || !self::revoke((int) $link['id'])) {
+            return null;
+        }
+
+        $creator = UserRepository::find((int) $link['created_by']);
+        $lang = I18n::valid($link['lang']) ? (string) $link['lang'] : I18n::lang();
+
+        if (!self::invite($model, (string) $link['email'], $link['prefill'], $lang, (int) $link['created_by'], (string) ($creator['email'] ?? config('mail.from_address')), '', true)) {
+            // Echec : l'ancien lien est remis en service.
+            Db::connection()->prepare('UPDATE signing_links SET revoked_at = NULL WHERE id = ?')->execute([$link['id']]);
+
+            return false;
+        }
+
+        $document = $document !== null ? DocumentRepository::find((int) $document['id']) : null;
+
+        if ($document !== null && !DocumentRepository::isLocked($document) && empty($document['hold_at'])) {
+            // Saisie commencee et jamais signee : la personne repart du nouveau lien.
+            DocumentRepository::delete($document);
+        }
+
+        return true;
     }
 
     /** @param string $day jour du tournage (AAAA-MM-JJ, heure locale) */
@@ -118,10 +184,48 @@ final class SigningLinks
 
     public static function isFull(array $link): bool
     {
-        $stmt = Db::connection()->prepare('SELECT COUNT(*) FROM documents WHERE link_id = ?');
+        $stmt = Db::connection()->prepare('SELECT COUNT(pdf_path) AS signed, COUNT(*) AS total FROM documents WHERE link_id = ?');
         $stmt->execute([$link['id']]);
+        $count = $stmt->fetch();
 
-        return (int) $stmt->fetchColumn() >= self::SHOOT_MAX;
+        return $count['signed'] >= self::SHOOT_MAX || $count['total'] - $count['signed'] >= self::DRAFTS_MAX;
+    }
+
+    /**
+     * Nouvelle saisie par QR code, depuis cette connexion ? Limite large sur
+     * 15 minutes : sur un plateau, tout le monde partage souvent le meme Wi-Fi.
+     */
+    public static function allowDraft(array $link, string $ip): bool
+    {
+        // IPv6 : un meme abonne dispose de tout un bloc /64.
+        $packed = str_contains($ip, ':') ? @inet_pton($ip) : false;
+        $identifier = 'qr:' . $link['id'] . ':' . ($packed !== false ? bin2hex(substr($packed, 0, 8)) : $ip);
+        $stmt = Db::connection()->prepare("SELECT COUNT(*) FROM login_attempts WHERE identifier = ? AND created_at > datetime('now', '-15 minutes')");
+        $stmt->execute([$identifier]);
+
+        if ((int) $stmt->fetchColumn() >= self::DRAFTS_PER_IP) {
+            return false;
+        }
+
+        // Pas l'adresse elle-meme : ces saisies ne comptent pas comme des echecs de connexion.
+        Auth::recordFailure($identifier, 'qr');
+
+        return true;
+    }
+
+    /** Efface les saisies jamais signees d'un QR code. */
+    public static function deleteDrafts(int $linkId): void
+    {
+        $stmt = Db::connection()->prepare('SELECT id FROM documents WHERE link_id = ? AND pdf_path IS NULL');
+        $stmt->execute([$linkId]);
+
+        foreach ($stmt->fetchAll(\PDO::FETCH_COLUMN) as $id) {
+            $document = DocumentRepository::find((int) $id);
+
+            if ($document !== null && empty($document['pdf_path']) && !DocumentRepository::isLocked($document)) {
+                DocumentRepository::delete($document);
+            }
+        }
     }
 
     /** Liens crees par un utilisateur (tous pour un administrateur). */
@@ -144,9 +248,13 @@ final class SigningLinks
         return $user['role'] === 'admin' || (int) $link['created_by'] === (int) $user['id'];
     }
 
-    public static function revoke(int $id): void
+    /** @return bool faux si le lien etait deja annule ou utilise */
+    public static function revoke(int $id): bool
     {
-        Db::connection()->prepare("UPDATE signing_links SET revoked_at = datetime('now') WHERE id = ? AND used_at IS NULL")->execute([$id]);
+        $stmt = Db::connection()->prepare("UPDATE signing_links SET revoked_at = datetime('now') WHERE id = ? AND used_at IS NULL AND revoked_at IS NULL");
+        $stmt->execute([$id]);
+
+        return $stmt->rowCount() === 1;
     }
 
     public static function setDocument(int $id, ?int $documentId): void
@@ -168,6 +276,20 @@ final class SigningLinks
         $stmt->execute([$linkId]);
 
         return $stmt->fetchAll();
+    }
+
+    /** Signature en cours dans ce navigateur, oubliee apres une heure sans activite. */
+    public static function session(int $linkId): array
+    {
+        $session = (array) ($_SESSION['signing'][$linkId] ?? []);
+
+        if ($session === [] || time() - (int) ($session['at'] ?? time()) > (int) config('session.lifetime', 3600)) {
+            unset($_SESSION['signing'][$linkId]);
+
+            return [];
+        }
+
+        return $_SESSION['signing'][$linkId] = ['at' => time()] + $session;
     }
 
     // ---------- Code envoye par email ----------

@@ -39,7 +39,7 @@
     <h3>Send a link</h3>
     <p>
         The person receives a link by email, then a code at the same address. They fill in, read and sign on their phone or computer.
-        The link is valid for 7 days, for a single document, and you can cancel it. You are notified once they have signed.
+        The link is valid for 7 days, for a single document, and you can cancel it. <em>Send again</em> sends a new link and cancels the previous one. You are notified once they have signed.
     </p>
     <p>For a minor, send the link to their legal guardian: everyone signs on the same device.</p>
     <p class="muted">The code proves that the person reads that email address, not who they are. For an important document, prefer signing in person.</p>
@@ -49,6 +49,7 @@
         Signatures appear on your screen: compare the name with an ID document or your call sheet, then click <em>Check</em>.
         The QR code stops by itself at midnight.
     </p>
+    <p>Some people started without signing? <em>Delete unsigned entries</em>, below the list, removes them.</p>
     <h3>Offline</h3>
     <ol>
         <li><strong>Before you leave</strong>, with a network connection, open <em>Offline</em> on the tablet and tap <em>Prepare this device</em>. Bookmark the page.</li>
@@ -111,6 +112,7 @@
             <li><strong>Client logo</strong>: image, size and position.</li>
             <li><strong>The person will fill in</strong>: the exact list of form fields, with a warning if a signature is missing.</li>
         </ul>
+        <p><strong>Small text</strong>: place the cursor in a paragraph, then click <em>small</em> in the top bar. It becomes small italic text, ideal for "Personal data". Click again to undo.</p>
         <p>
             <em>Preview</em> opens the document filled with sample data, even before saving.
             Save with the button or <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd>.
@@ -125,6 +127,7 @@
             The <strong>dashboard</strong> summarises activity: signed documents, documents to finalise,
             failed email copies, breakdown by month and by client.
             The <strong>history</strong> finds any document by client, last name, first name or date, ignoring accents.
+            QR code signatures to check are reported on the dashboard and can be listed on their own.
             <em>Resend email</em> retries a copy that was not sent.
         </p>
         <p>

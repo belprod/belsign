@@ -2,6 +2,34 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.5.0] — 2027-01-01
+
+### Nouveautés
+
+- **Relancer une signature à distance** : un clic envoie un nouveau lien de 7 jours, même si le premier a expiré. L'ancien ne fonctionne plus.
+- **Signatures à vérifier** : le tableau de bord signale les signatures par QR code pas encore contrôlées, et l'historique permet de n'afficher qu'elles.
+- **Petit texte en italique** dans l'éditeur, bouton « petit » : pratique pour le paragraphe « Données personnelles », qui l'utilise par défaut dans les nouveaux modèles.
+- **QR code de tournage** : un clic supprime les saisies jamais signées.
+
+### Modifié
+
+- Le lieu est obligatoire quand le texte du modèle le contient : plus de « Fait à : » vide.
+- La colonne « Client » de l'historique et de l'export est remplie même si le nom du client est écrit dans le modèle.
+- PDF un peu plus compact : la signature passe moins souvent seule sur une deuxième page.
+- Pages plus rapides à ouvrir : fichiers compressés et gardés par le navigateur.
+- Historique plus lisible : colonnes ajustées, boutons jamais coupés.
+
+### Sécurité
+
+Corrections issues d'un nouvel audit complet, qui n'a relevé aucun problème critique ou élevé :
+
+- **QR code** : les saisies jamais signées ne bloquent plus le QR code et sont limitées par connexion internet. Un nom ne peut plus contenir de lien ni de retour à la ligne, et le nombre de copies envoyées à une même adresse est limité.
+- **Email au signataire** : il ne reprend plus le nom saisi.
+- **Connexion** : contrôle renforcé du formulaire, compteurs d'essais séparés pour le mot de passe et le code à 6 chiffres, temps de réponse identique quelle que soit la version de PHP.
+- **Sauvegardes** : une sauvegarde interrompue ne laisse plus de fichier temporaire sur le serveur.
+- **Signature sans compte** : l'accès se referme après une heure sans activité, comme pour les comptes.
+- **Export Excel** et images de signature : contrôles renforcés.
+
 ## [1.4.0] — 2027-01-01
 
 ### Nouveautés

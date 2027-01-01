@@ -2,6 +2,8 @@
 
 Belsign traite des données personnelles : identité, adresse, image, signature manuscrite, et parfois des données de mineurs. Ce document décrit les protections intégrées et ce qui reste à la charge de l'exploitant.
 
+Une revue de sécurité complète du code a été faite avant la version 1.0, puis avant la version 1.5. Ces revues sont internes au projet, pas celles d'un cabinet indépendant.
+
 ## Ce que fait l'application
 
 ### Accès
@@ -9,6 +11,7 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
 - **Connexion** :
   - mots de passe hachés avec bcrypt, 12 caractères minimum ;
   - blocage temporaire après plusieurs échecs, par compte et par adresse IP ;
+  - compteurs séparés pour le mot de passe et le code à 6 chiffres ;
   - temps de réponse identique, que le compte existe ou non ;
   - email insensible à la casse.
 - **Sessions** :
@@ -25,7 +28,7 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
   - liens à usage unique et durée limitée (7 jours pour une invitation, 1 heure pour une réinitialisation) ;
   - seule l'empreinte SHA-256 du jeton est stockée ;
   - un administrateur ne connaît jamais le mot de passe des autres comptes ;
-  - la demande de réinitialisation donne la même réponse que l'adresse existe ou non, et le nombre de demandes est limité.
+  - la demande de réinitialisation donne la même réponse que l'adresse existe ou non, et le nombre de demandes est limité. L'email part après l'affichage de la page si l'hébergement le permet (PHP-FPM) ; sinon, la réponse peut être un peu plus longue quand le compte existe.
 - **Fermeture des sessions** : désactiver un compte ou changer son mot de passe ferme immédiatement ses autres sessions.
 - **Rôles vérifiés côté serveur sur chaque page** :
   - un utilisateur n'accède qu'aux documents qu'il a créés ;
@@ -38,9 +41,13 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
 - **Lien envoyé par email** :
   - jeton aléatoire dont seule l'empreinte est stockée, valable 7 jours, pour un seul document, annulable ;
   - code à 6 chiffres envoyé à la même adresse, valable 15 minutes, 5 essais par code et 5 envois par lien ;
-  - sans le code, ni les informations ni le PDF ne sont accessibles, et l'adresse affichée est en partie masquée.
+  - sans le code, ni les informations ni le PDF ne sont accessibles, et l'adresse affichée est en partie masquée ;
+  - l'accès se referme après une heure sans activité.
 - **QR code de tournage** :
-  - valable le jour choisi, 500 documents au plus, arrêt possible à tout moment ;
+  - valable le jour choisi, 500 signatures au plus, arrêt possible à tout moment ;
+  - 60 saisies au plus par quart d'heure depuis une même connexion internet ;
+  - 5 copies par email au plus vers une même adresse, sans aucun texte saisi dans le message ;
+  - un nom ne peut pas contenir de lien ;
   - chaque personne ne voit que son propre document ;
   - chaque signature est marquée *À vérifier* jusqu'au contrôle de l'équipe.
 - **Ce que cela prouve** : un code prouve l'accès à une adresse email, pas une identité. Le mode de signature est inscrit dans le PDF.
@@ -58,6 +65,7 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
 - Archive ZIP AES-256, noms de fichiers compris, avec un mot de passe généré par l'application.
 - La première archive est relue entièrement avant d'annoncer que le chiffrement est actif.
 - Si le chiffrement devient impossible, la sauvegarde échoue : elle n'est jamais faite en clair à la place.
+- Les fichiers temporaires sont effacés même si la sauvegarde est interrompue.
 - Le mot de passe est dans `config/.env` : le chiffrement protège les copies, pas un serveur déjà piraté.
 
 ### Intégrité des documents signés
@@ -79,7 +87,7 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
   - le SVG est refusé.
 - **Champs saisis** :
   - dates vérifiées côté serveur ;
-  - longueur limitée ;
+  - longueur limitée, une seule ligne, caractères invisibles retirés ;
   - valeurs insérées dans le document comme du texte, jamais comme du HTML.
 - **Fichiers** : les noms de fichiers ne contiennent que des caractères sûrs, et les chemins sont vérifiés avant écriture et lecture.
 

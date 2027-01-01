@@ -95,6 +95,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         SigningLinks::revoke($id);
         header('Location: /app/tournage.php?id=' . $id);
         exit;
+    } elseif ($link !== null && $action === 'clean') {
+        SigningLinks::deleteDrafts($id);
+        header('Location: /app/tournage.php?id=' . $id);
+        exit;
     } elseif ($link === null && $model !== null) {
         $values['title'] = trim((string) ($_POST['title'] ?? ''));
         $values['day'] = (string) ($_POST['day'] ?? '');
@@ -159,6 +163,9 @@ $title = $link !== null ? (string) $link['title'] : t('QR code de tournage');
                 <p class="muted"><?= e(t('Comparez le nom avec une pièce d\'identité ou votre feuille de service, puis cliquez sur « Vérifier ».')) ?></p>
                 <form method="post" id="check-form"><?= Auth::csrfField() ?></form>
                 <div id="people" aria-live="polite"><?= $people($id) ?></div>
+                <?php if (array_filter(SigningLinks::documents($id), static fn (array $d): bool => !$d['pdf_path']) !== []): ?>
+                    <form method="post" data-confirm="<?= e(t('Supprimer les saisies non signées ? Une personne en train de signer devra recommencer.')) ?>"><?= Auth::csrfField() ?><button type="submit" class="link-button" name="action" value="clean"><?= e(t('Supprimer les saisies non signées')) ?></button></form>
+                <?php endif; ?>
             </section>
         <?php else: ?>
             <a class="back-link" href="/app/choix-modele.php">← <?= e(t('Choisir un modèle')) ?></a>
@@ -209,7 +216,7 @@ $title = $link !== null ? (string) $link['title'] : t('QR code de tournage');
             <?php endif; ?>
         <?php endif; ?>
     </div>
-    <?php if ($link !== null): ?><script src="/assets/vendor/qrcode/qrcode.min.js"></script><?php endif; ?>
+    <?php if ($link !== null): ?><script src="/assets/vendor/qrcode/qrcode.min.js?v=<?= e(BELSIGN_VERSION) ?>"></script><?php endif; ?>
     <script nonce="<?= e(csp_nonce()) ?>">
         (function () {
             var box = document.getElementById('qr');

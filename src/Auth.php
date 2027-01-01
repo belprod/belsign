@@ -25,8 +25,11 @@ final class Auth
     /** Delai pour saisir le code apres le mot de passe. */
     private const PENDING_TTL = 600;
 
-    /** Hash factice : meme temps de reponse que le compte existe ou non. */
-    private const DUMMY_HASH = '$2y$10$fUc2f.4zBixqCQtF8cH1IerENP7nkM2CkPJkSMtp2D4etD0j5p2PK';
+    /** Cout fixe : celui par defaut change selon la version de PHP, et le temps
+     *  de reponse differerait alors de celui du hash factice. */
+    private const HASH_OPTIONS = ['cost' => 12];
+    /** Hash factice, de meme cout : meme temps de reponse que le compte existe ou non. */
+    private const DUMMY_HASH = '$2y$12$E7a9qJ2Fr4s7pueMZu6/Ve5shUxUz3y8c0U5lKsspILJpVGI0fpqC';
 
     /**
      * @return 'ok'|'verify'|'setup'|false ok : connecte ; verify : code a
@@ -36,8 +39,9 @@ final class Auth
     {
         $email = strtolower(trim($email));
         $ip = self::clientIp();
+        $identifier = self::loginIdentifier($email);
 
-        if (self::isLocked($email, $ip)) {
+        if (self::isLocked($identifier, $ip)) {
             return false;
         }
 
@@ -50,14 +54,14 @@ final class Auth
         $valid = password_verify($password, $user ? $user['password_hash'] : self::DUMMY_HASH);
 
         if (!$user || !$valid) {
-            self::recordFailure($email, $ip);
+            self::recordFailure($identifier, $ip);
 
             return false;
         }
 
-        if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
+        if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT, self::HASH_OPTIONS)) {
             Db::connection()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-                ->execute([password_hash($password, PASSWORD_DEFAULT), $user['id']]);
+                ->execute([self::hash($password), $user['id']]);
         }
 
         if (!empty($user['totp_enabled_at'])) {
@@ -75,6 +79,17 @@ final class Auth
         self::completeLogin($user);
 
         return 'ok';
+    }
+
+    public static function hash(string $password): string
+    {
+        return password_hash($password, PASSWORD_BCRYPT, self::HASH_OPTIONS);
+    }
+
+    /** Prefixe : une adresse saisie ne peut pas viser le compteur d'un autre controle (« 2fa:1 »). */
+    public static function loginIdentifier(string $email): string
+    {
+        return 'login:' . strtolower(trim($email));
     }
 
     /** Ouvre la session d'un compte (mot de passe, et code si besoin, valides). */
@@ -271,7 +286,10 @@ final class Auth
 
     public static function verifyCsrf(mixed $token): bool
     {
-        return is_string($token) && hash_equals($_SESSION[self::SESSION_CSRF] ?? '', $token);
+        $known = $_SESSION[self::SESSION_CSRF] ?? '';
+
+        // Session neuve : aucun jeton connu, donc aucun jeton valable (pas meme vide).
+        return is_string($known) && $known !== '' && is_string($token) && hash_equals($known, $token);
     }
 
     /**

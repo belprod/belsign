@@ -19,9 +19,12 @@ final class Mailer
 {
     private const TIMEOUT = 15;
 
+    /**
+     * Copie a la personne qui a signe. Aucun texte saisi dans le message : par QR
+     * code, n'importe qui choisit le nom et l'adresse.
+     */
     public static function sendDocumentCopy(
         string $toEmail,
-        string $recipientName,
         string $documentTitle,
         string $pdfContent,
         string $pdfFilename = 'document.pdf',
@@ -30,9 +33,9 @@ final class Mailer
         return self::send(
             $toEmail,
             t('Votre document signé : {titre}', ['titre' => $documentTitle], $lang),
-            t("Bonjour {nom},\n\nVeuillez trouver ci-joint une copie du document que vous venez de signer :\n« {titre} ».\n\nCordialement.", ['nom' => $recipientName, 'titre' => $documentTitle], $lang),
+            t("Bonjour,\n\nVeuillez trouver ci-joint une copie du document que vous venez de signer :\n« {titre} ».\n\nCordialement.", ['titre' => $documentTitle], $lang),
             [$pdfFilename => $pdfContent],
-            $recipientName,
+            '',
             ['lang' => $lang]
         );
     }

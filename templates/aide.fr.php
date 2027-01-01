@@ -39,7 +39,7 @@
     <h3>Envoyer un lien</h3>
     <p>
         La personne reçoit un lien par email, puis un code à la même adresse. Elle remplit, lit et signe sur son téléphone ou son ordinateur.
-        Le lien est valable 7 jours, pour un seul document, et vous pouvez l'annuler. Vous êtes prévenu quand elle a signé.
+        Le lien est valable 7 jours, pour un seul document, et vous pouvez l'annuler. <em>Relancer</em> envoie un nouveau lien et annule l'ancien. Vous êtes prévenu quand elle a signé.
     </p>
     <p>Pour une personne mineure, envoyez le lien à son représentant légal : tous signent sur le même appareil.</p>
     <p class="muted">Le code prouve que la personne lit cette adresse email, pas son identité. Pour un document important, préférez une signature sur place.</p>
@@ -49,6 +49,7 @@
         Les signatures arrivent sur votre écran : comparez le nom avec une pièce d'identité ou votre feuille de service, puis cliquez sur <em>Vérifier</em>.
         Le QR code s'arrête tout seul le soir à minuit.
     </p>
+    <p>Certains ont commencé sans signer ? <em>Supprimer les saisies non signées</em>, sous la liste, les efface.</p>
     <h3>Hors connexion</h3>
     <ol>
         <li><strong>Avant de partir</strong>, avec du réseau, ouvrez <em>Hors connexion</em> sur la tablette et touchez <em>Préparer cet appareil</em>. Gardez la page en favori.</li>
@@ -111,6 +112,7 @@
             <li><strong>Logo du client</strong> : image, taille et position.</li>
             <li><strong>La personne devra remplir</strong> : la liste exacte des champs du formulaire, avec une alerte s'il manque une signature.</li>
         </ul>
+        <p><strong>Écrire en petit</strong> : placez le curseur dans un paragraphe, puis cliquez sur <em>petit</em> dans la barre du haut. Il passe en petit texte italique, idéal pour « Données personnelles ». Un second clic l'annule.</p>
         <p>
             <em>Aperçu</em> ouvre le document rempli avec des données fictives, même avant d'enregistrer.
             Enregistrez avec le bouton ou <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd>.
@@ -125,6 +127,7 @@
             Le <strong>tableau de bord</strong> résume l'activité : documents signés, documents à finaliser,
             copies email en échec, répartition par mois et par client.
             L'<strong>historique</strong> retrouve n'importe quel document par client, nom, prénom ou date, sans tenir compte des accents.
+            Les signatures par QR code à vérifier sont signalées sur le tableau de bord et peuvent être affichées seules.
             <em>Renvoyer l'email</em> relance une copie qui n'est pas partie.
         </p>
         <p>

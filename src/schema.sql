@@ -87,6 +87,16 @@ CREATE TABLE IF NOT EXISTS documents (
 CREATE INDEX IF NOT EXISTS idx_documents_search
     ON documents(client, nom, prenom, date_autorisation);
 
+-- Texte et logo du modele tels que lus et signes (JSON), figes a la creation
+-- du document et supprimes une fois le PDF definitif enregistre.
+CREATE TABLE IF NOT EXISTS document_snapshots (
+    document_id INTEGER PRIMARY KEY REFERENCES documents(id) ON DELETE CASCADE,
+    data TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_documents_created
+    ON documents(created_at);
+
 CREATE TABLE IF NOT EXISTS signatures (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     document_id INTEGER NOT NULL REFERENCES documents(id),

@@ -23,10 +23,12 @@
         <li><strong>Choose the template</strong> for the client or the shoot.</li>
         <li><strong>Read the information message</strong> to the person, or let them read it, then continue.</li>
         <li><strong>Fill in the form</strong>: first name, last name… The client, place and date of the previous document are carried over automatically during your session (use <em>Clear</em> to start afresh). Today's date is suggested by default.</li>
+        <li><strong>Have them read the whole document</strong>: it is shown before the signature boxes, and its text no longer changes afterwards.</li>
         <li><strong>Have them sign</strong> in the box, with a finger or stylus on a tablet, or with the mouse. <em>Clear</em> lets them start again.</li>
-        <li><strong>Review the document</strong> with the person, then click <em>Validate the document</em>. The PDF is then created and can no longer be changed.</li>
+        <li><strong>Check the signed document</strong> with the person, then click <em>Validate the document</em>. The PDF is then created and can no longer be changed.</li>
     </ol>
     <p class="muted">Tip: on a tablet, turn the screen to landscape to get more room for signing.</p>
+    <p class="muted">The menu is hidden while signing. This avoids mistakes, but the device is still signed in to your account: stay with the person.</p>
 </section>
 
 <section id="mineurs">
@@ -36,6 +38,7 @@
         appear. The first guardian is required, the second is optional.
     </p>
     <p>At the signing step, each guardian entered signs in their own box, in addition to the person themselves.</p>
+    <p>If the template asks for the date of birth, Belsign checks the age: a minor cannot sign without a legal guardian.</p>
 </section>
 
 <section id="apres">
@@ -43,7 +46,7 @@
     <ul>
         <li>The PDF can be downloaded straight away from the confirmation page.</li>
         <li>Depending on the template, a copy is emailed to the person who signed (if they gave their address) and/or to you.</li>
-        <li>A document that was started but not validated stays <em>to be finalised</em>: an administrator can resume it from the dashboard or the history.</li>
+        <li>A document that was started but not validated stays <em>to be finalised</em>: you will find it below the list of templates (<em>To resume</em>), and an administrator from the dashboard or the history.</li>
     </ul>
 </section>
 
@@ -92,10 +95,11 @@
         <p>
             The <strong>dashboard</strong> summarises activity: signed documents, documents to finalise,
             failed email copies, breakdown by month and by client.
-            The <strong>history</strong> finds any document by client, last name, first name or date.
+            The <strong>history</strong> finds any document by client, last name, first name or date, ignoring accents.
+            <em>Resend email</em> retries a copy that was not sent. <em>Delete</em> permanently erases a document, its PDF and its signatures.
         </p>
         <p>
-            <em>Export (ZIP)</em> downloads the documents shown by the search: all the PDFs and a summary table
+            <em>Export (ZIP)</em> downloads all the documents found by the search: all the PDFs and a summary table
             (opens in Excel), for example to send to your legal team or post-production.
         </p>
     </section>
@@ -140,6 +144,7 @@
         <p><strong>Settings</strong> &gt; <em>Backup and updates</em>:</p>
         <ul>
             <li><em>Download a backup</em>: full archive (database, PDFs, signatures, logos). Keep it off the server.</li>
+            <li><em>Backups to keep</em>: number of archives kept on the server; lower it if disk space runs short.</li>
             <li><em>Update now</em>: when a new version is available, it installs in one click, after an automatic backup. Your data and configuration are not changed.</li>
         </ul>
         <p class="muted">For an automatic daily backup, the scheduled task is described in the installation guide.</p>
@@ -158,7 +163,7 @@
     </details>
     <details>
         <summary>The email copy did not arrive.</summary>
-        <p>Check the spam folder and the address entered. The PDF can still be downloaded from the confirmation page or, for an administrator, from the history.</p>
+        <p>Check the spam folder and the address entered. The PDF can still be downloaded from the confirmation page or, for an administrator, from the history, where the email can also be resent.</p>
     </details>
     <details>
         <summary>I forgot my password.</summary>

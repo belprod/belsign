@@ -23,10 +23,12 @@
         <li><strong>Choisissez le modèle</strong> correspondant au client ou au tournage.</li>
         <li><strong>Lisez le message d'information</strong> à la personne, ou faites-le-lui lire, puis continuez.</li>
         <li><strong>Remplissez le formulaire</strong> : nom, prénom… Le client, le lieu et la date du document précédent sont repris automatiquement pendant votre session (lien <em>Vider</em> pour repartir de zéro). La date du jour est proposée par défaut.</li>
+        <li><strong>Faites lire le document en entier</strong> : il s'affiche avant les cadres de signature, et son texte ne change plus ensuite.</li>
         <li><strong>Faites signer</strong> dans le cadre, avec le doigt ou un stylet sur tablette, ou à la souris. Le bouton <em>Effacer</em> permet de recommencer.</li>
-        <li><strong>Relisez le document</strong> avec la personne, puis cliquez sur <em>Valider le document</em>. Le PDF est alors créé et ne peut plus être modifié.</li>
+        <li><strong>Vérifiez le document signé</strong> avec la personne, puis cliquez sur <em>Valider le document</em>. Le PDF est alors créé et ne peut plus être modifié.</li>
     </ol>
     <p class="muted">Astuce : sur tablette, tournez l'écran à l'horizontale pour avoir plus de place pour signer.</p>
+    <p class="muted">Le menu est masqué pendant la signature. Cela évite les mauvaises manipulations, mais l'appareil reste connecté à votre compte : restez à côté de la personne.</p>
 </section>
 
 <section id="mineurs">
@@ -36,6 +38,7 @@
         représentants légaux apparaissent. Le premier représentant est obligatoire, le second facultatif.
     </p>
     <p>À l'étape de signature, chaque représentant saisi signe dans son propre cadre, en plus de la personne elle-même.</p>
+    <p>Si le modèle demande la date de naissance, Belsign vérifie l'âge : une personne mineure ne peut pas signer sans représentant légal.</p>
 </section>
 
 <section id="apres">
@@ -43,7 +46,7 @@
     <ul>
         <li>Le PDF peut être téléchargé tout de suite depuis la page de confirmation.</li>
         <li>Selon le modèle, une copie est envoyée par email à la personne qui a signé, si elle a donné son adresse, et/ou à vous.</li>
-        <li>Un document commencé mais pas validé reste <em>à finaliser</em> : un administrateur peut le reprendre depuis le tableau de bord ou l'historique.</li>
+        <li>Un document commencé mais pas validé reste <em>à finaliser</em> : vous le retrouvez sous la liste des modèles (<em>À reprendre</em>), et un administrateur depuis le tableau de bord ou l'historique.</li>
     </ul>
 </section>
 
@@ -92,10 +95,11 @@
         <p>
             Le <strong>tableau de bord</strong> résume l'activité : documents signés, documents à finaliser,
             copies email en échec, répartition par mois et par client.
-            L'<strong>historique</strong> retrouve n'importe quel document par client, nom, prénom ou date.
+            L'<strong>historique</strong> retrouve n'importe quel document par client, nom, prénom ou date, sans tenir compte des accents.
+            <em>Renvoyer l'email</em> relance une copie qui n'est pas partie. <em>Supprimer</em> efface définitivement un document, son PDF et ses signatures.
         </p>
         <p>
-            <em>Exporter (ZIP)</em> télécharge les documents affichés par la recherche : tous les PDF et un tableau
+            <em>Exporter (ZIP)</em> télécharge tous les documents trouvés par la recherche : tous les PDF et un tableau
             récapitulatif (ouvrable dans Excel), à transmettre par exemple au service juridique ou à la post-production.
         </p>
     </section>
@@ -142,6 +146,7 @@
         </p>
         <ul>
             <li><em>Télécharger une sauvegarde</em> : archive complète (base, PDF, signatures, logos). Conservez-la hors du serveur.</li>
+            <li><em>Sauvegardes à conserver</em> : nombre d'archives gardées sur le serveur, à réduire si l'espace disque manque.</li>
             <li><em>Mettre à jour maintenant</em> : quand une nouvelle version est disponible, elle s'installe en un clic, après une sauvegarde automatique. Vos données et votre configuration ne sont pas modifiées.</li>
         </ul>
         <p class="muted">Pour une sauvegarde quotidienne automatique, la tâche planifiée est décrite dans la documentation d'installation.</p>
@@ -160,7 +165,7 @@
     </details>
     <details>
         <summary>La copie par email n'est pas arrivée.</summary>
-        <p>Vérifiez le dossier spam et l'adresse saisie. Le PDF reste téléchargeable depuis la page de confirmation ou, pour un administrateur, depuis l'historique.</p>
+        <p>Vérifiez le dossier spam et l'adresse saisie. Le PDF reste téléchargeable depuis la page de confirmation ou, pour un administrateur, depuis l'historique, où l'email peut aussi être renvoyé.</p>
     </details>
     <details>
         <summary>J'ai oublié mon mot de passe.</summary>

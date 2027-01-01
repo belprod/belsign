@@ -86,6 +86,28 @@ function csp_nonce(): string
     return $nonce ??= base64_encode(random_bytes(16));
 }
 
+// Erreur imprevue : message clair plutot qu'une page blanche. Le detail va
+// dans storage/logs/app.log.
+if (PHP_SAPI !== 'cli') {
+    set_exception_handler(static function (Throwable $e): void {
+        error_log('Erreur : ' . $e->getMessage() . ' (' . $e->getFile() . ':' . $e->getLine() . ')');
+
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/html; charset=utf-8');
+        }
+
+        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<title>' . e(t('Erreur')) . '</title><link rel="stylesheet" href="/assets/css/app.css"><div class="container"><h1>'
+            . e(t('Une erreur est survenue')) . '</h1><p>' . e(t('Réessayez dans un instant. Si le problème continue, prévenez un administrateur.'))
+            . '</p><p><a class="button" href="/index.php">' . e(t('Retour à l\'accueil')) . '</a></p></div>';
+
+        if (config('app.env') === 'local') {
+            echo '<pre>' . e((string) $e) . '</pre>';
+        }
+    });
+}
+
 if (PHP_SAPI !== 'cli') {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');

@@ -129,6 +129,7 @@ final class ModelRepository
 
     private static function hydrate(array $row): array
     {
+        $row['logo_path'] = Storage::resolve($row['logo_path'] ?? null);
         $row['fields_definition'] = json_decode((string) $row['fields_definition'], true) ?? [];
 
         return $row;

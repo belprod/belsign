@@ -17,6 +17,8 @@ use PHPMailer\PHPMailer\PHPMailer;
  */
 final class Mailer
 {
+    private const TIMEOUT = 15;
+
     public static function sendDocumentCopy(
         string $toEmail,
         string $recipientName,
@@ -74,6 +76,10 @@ final class Mailer
         }
 
         $mail = new PHPMailer(true);
+        // Un serveur d'email muet ne doit pas bloquer la personne qui signe
+        // (5 minutes par defaut).
+        $mail->Timeout = self::TIMEOUT;
+        $mail->getSMTPInstance()->Timelimit = self::TIMEOUT;
 
         try {
             $host = (string) config('mail.host');

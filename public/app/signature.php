@@ -8,6 +8,8 @@ use Belsign\Auth;
 use Belsign\Nav;
 use Belsign\DocumentPresenter;
 use Belsign\DocumentRepository;
+use Belsign\FieldCatalog;
+use Belsign\Layout;
 use Belsign\ModelRepository;
 use Belsign\SignatureRepository;
 
@@ -33,7 +35,7 @@ if (DocumentRepository::isLocked($document)) {
     exit;
 }
 
-$model = ModelRepository::find((int) $document['model_id']);
+$model = DocumentPresenter::frozenModel($document, ModelRepository::find((int) $document['model_id']));
 $labels = DocumentPresenter::signatureLabels($document, $model);
 
 $errors = [];
@@ -80,94 +82,44 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?= \Belsign\Branding::head() ?>
 </head>
 <body>
-    <?= Nav::render($user) ?>
+    <?= Nav::signing() ?>
+    <div class="page-actions">
+        <div>
+            <p class="step-indicator"><?= e(t('Étape 3 sur 4 — Lisez, puis signez')) ?></p>
+            <h1 class="read-title"><?= e(t('Lisez le document en entier')) ?></h1>
+        </div>
+        <a class="page-actions__link" href="#signature-form"><?= e(t('Aller à la signature')) ?> ↓</a>
+    </div>
+    <?php if ($errors !== []): ?>
+        <div class="page-actions"><div class="error"><?= e(t('Il manque une signature : voir plus bas.')) ?></div></div>
+    <?php endif; ?>
+    <div class="a4-page">
+        <?= DocumentPresenter::render($document, $model, false) ?>
+    </div>
     <div class="container container--medium">
-        <p class="step-indicator"><?= e(t('Étape 3 sur 4 — Signature')) ?></p>
-        <h1><?= e(t('Signature')) ?></h1>
+        <h2 class="signature-title"><?= e(t('Signature')) ?></h2>
+        <p class="muted"><?= e(t('En signant, vous acceptez le document ci-dessus.')) ?></p>
 
         <?php if (isset($errors['_csrf'])): ?>
             <div class="error"><?= e($errors['_csrf']) ?></div>
         <?php endif; ?>
-        <form method="post" id="signature-form">
+        <form method="post" id="signature-form" <?= Layout::sessionGuard() ?>>
             <?= Auth::csrfField() ?>
             <?php foreach ($labels as $key => $label): ?>
+                <?php $name = FieldCatalog::signatureLabel((string) $key, $label); ?>
                 <div class="signature-pad">
-                    <label><?= e(\Belsign\FieldCatalog::signatureLabel((string) $key, $label)) ?></label>
-                    <canvas class="signature-canvas" data-label="<?= e($key) ?>" width="600" height="200"></canvas>
-                    <button type="button" class="signature-clear"><?= e(t('Effacer')) ?></button>
-                    <input type="hidden" name="signature_<?= e($key) ?>" id="signature_<?= e($key) ?>">
-                    <input type="hidden" name="drawn_<?= e($key) ?>" id="drawn_<?= e($key) ?>" value="">
-                    <?php if (isset($errors[$key])): ?>
-                        <div class="error"><?= e($errors[$key]) ?></div>
-                    <?php endif; ?>
+                    <span class="signature-pad__label" id="label_<?= e($key) ?>"><?= e($name) ?></span>
+                    <canvas class="signature-canvas" width="1200" height="600" role="img" aria-labelledby="label_<?= e($key) ?>"></canvas>
+                    <div class="error" role="alert"<?= isset($errors[$key]) ? '' : ' hidden' ?>><?= e($errors[$key] ?? t('Signature manquante.')) ?></div>
+                    <button type="button" class="signature-clear" aria-label="<?= e(t('Effacer') . ' : ' . $name) ?>"><?= e(t('Effacer')) ?></button>
+                    <input type="hidden" name="signature_<?= e($key) ?>" data-image>
+                    <input type="hidden" name="drawn_<?= e($key) ?>" data-drawn value="">
                 </div>
             <?php endforeach; ?>
-            <button type="submit"><?= e(t('Valider les signatures')) ?></button>
+            <button type="submit"><?= e($labels === [] ? t('Continuer') : t('Valider les signatures')) ?></button>
         </form>
-        <script nonce="<?= e(csp_nonce()) ?>">
-            (function () {
-                function initPad(canvas) {
-                    var ctx = canvas.getContext('2d');
-                    ctx.lineWidth = 2;
-                    ctx.lineCap = 'round';
-                    ctx.strokeStyle = '#111111';
-
-                    var label = canvas.dataset.label;
-                    var hiddenData = document.getElementById('signature_' + label);
-                    var hiddenDrawn = document.getElementById('drawn_' + label);
-                    var drawing = false;
-
-                    function pos(evt) {
-                        var rect = canvas.getBoundingClientRect();
-                        return {
-                            x: (evt.clientX - rect.left) * (canvas.width / rect.width),
-                            y: (evt.clientY - rect.top) * (canvas.height / rect.height)
-                        };
-                    }
-
-                    function start(evt) {
-                        drawing = true;
-                        var p = pos(evt);
-                        ctx.beginPath();
-                        ctx.moveTo(p.x, p.y);
-                        evt.preventDefault();
-                    }
-
-                    function move(evt) {
-                        if (!drawing) {
-                            return;
-                        }
-                        var p = pos(evt);
-                        ctx.lineTo(p.x, p.y);
-                        ctx.stroke();
-                        hiddenDrawn.value = '1';
-                        evt.preventDefault();
-                    }
-
-                    function stop() {
-                        drawing = false;
-                    }
-
-                    canvas.addEventListener('pointerdown', start);
-                    canvas.addEventListener('pointermove', move);
-                    window.addEventListener('pointerup', stop);
-
-                    canvas.closest('.signature-pad').querySelector('.signature-clear').addEventListener('click', function () {
-                        ctx.clearRect(0, 0, canvas.width, canvas.height);
-                        hiddenDrawn.value = '';
-                        hiddenData.value = '';
-                    });
-                }
-
-                document.querySelectorAll('canvas.signature-canvas').forEach(initPad);
-
-                document.getElementById('signature-form').addEventListener('submit', function () {
-                    document.querySelectorAll('canvas.signature-canvas').forEach(function (canvas) {
-                        document.getElementById('signature_' + canvas.dataset.label).value = canvas.toDataURL('image/png');
-                    });
-                });
-            })();
-        </script>
+        <?= Layout::script('signature') ?>
+        <?= Layout::script('session') ?>
     </div>
 </body>
 </html>

@@ -30,7 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($email === '' || $password === '') {
             $error = t('Veuillez renseigner votre identifiant et votre mot de passe.');
         } else {
-            $result = Auth::attempt($email, $password);
+            $locked = Auth::isLocked(strtolower($email), Auth::clientIp());
+            $result = $locked ? false : Auth::attempt($email, $password);
 
             if ($result !== false) {
                 $target = ['ok' => '/index.php', 'verify' => '/verification.php', 'setup' => '/double-authentification.php'][$result];
@@ -38,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             }
 
-            $error = t('Identifiant ou mot de passe incorrect.');
+            $error = $locked ? Auth::lockedMessage() : t('Identifiant ou mot de passe incorrect.');
         }
     }
 }

@@ -28,6 +28,18 @@ final class Layout
         return '<span class="' . e($class) . '" aria-label="' . e(t('Langue')) . '">' . implode('', $links) . '</span>';
     }
 
+    /** Attributs d'un formulaire protege contre l'expiration de session (assets/js/session.js). */
+    public static function sessionGuard(): string
+    {
+        return 'data-session-guard data-expired="' . e(t('Votre session a expiré, rien n\'est perdu : reconnectez-vous dans un nouvel onglet, puis réessayez ici.'))
+            . '" data-login="' . e(t('Se reconnecter')) . '" data-offline="' . e(t('Connexion au serveur impossible. Vérifiez votre réseau, puis réessayez : votre saisie est conservée.')) . '"';
+    }
+
+    public static function script(string $name): string
+    {
+        return '<script src="/assets/js/' . $name . '.js?v=' . e(rawurlencode(BELSIGN_VERSION)) . '"></script>';
+    }
+
     /** Page d'authentification complete : carte centree, logo, langue. */
     public static function authPage(string $title, string $body): void
     {

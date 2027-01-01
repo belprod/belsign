@@ -9,6 +9,7 @@ use Belsign\Backup;
 use Belsign\Branding;
 use Belsign\I18n;
 use Belsign\Nav;
+use Belsign\Settings;
 use Belsign\Updater;
 
 $user = Auth::requireRole('admin');
@@ -34,8 +35,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         } catch (Throwable $e) {
             error_log('Sauvegarde : ' . $e->getMessage());
-            $errors[] = t('La sauvegarde a échoué. Vérifiez les droits d\'écriture sur storage/.');
+            $errors[] = t('La sauvegarde a échoué. Vérifiez l\'espace disque et les droits d\'écriture sur storage/.');
         }
+    } elseif ($action === 'keep' && in_array((int) ($_POST['keep'] ?? 0), Backup::KEEP_CHOICES, true)) {
+        Settings::set('backup_keep', (string) (int) $_POST['keep']);
+        $notice = t('Réglage enregistré. Il s\'appliquera à la prochaine sauvegarde.');
     } elseif ($action === 'check') {
         Updater::latest(true);
         header('Location: /admin/systeme.php');
@@ -58,8 +62,9 @@ unset($_SESSION['flash_update']);
 $latest = Updater::latest();
 $newer = Updater::isNewer($latest);
 $problems = $newer ? Updater::problems() : [];
-$backups = glob(rtrim((string) config('storage.path'), '/') . '/backups/belsign-*.{zip,tar.gz}', GLOB_BRACE) ?: [];
-rsort($backups);
+$backups = Backup::all();
+$backupSize = array_sum(array_map('filesize', $backups));
+$size = static fn (float $bytes): string => $bytes >= 1073741824 ? round($bytes / 1073741824, 1) . ' ' . t('Go') : max(1, (int) round($bytes / 1048576)) . ' ' . t('Mo');
 ?>
 <!doctype html>
 <html lang="<?= e(I18n::lang()) ?>">
@@ -84,6 +89,9 @@ rsort($backups);
                     'version' => $updated['version'], 'n' => $updated['files'], 'sauvegarde' => $updated['backup'],
                 ])) ?>
             </div>
+        <?php endif; ?>
+        <?php if ($notice !== null): ?>
+            <div class="success-banner"><?= e($notice) ?></div>
         <?php endif; ?>
         <?php foreach ($errors as $error): ?>
             <div class="error"><?= e($error) ?></div>
@@ -134,13 +142,25 @@ rsort($backups);
                 <h2><?= e(t('Sauvegarde')) ?></h2>
                 <p class="muted"><?= e(t('Archive complète : base de données, PDF signés, signatures et logos. Conservez-la en lieu sûr, hors du serveur : elle contient des données personnelles.')) ?></p>
                 <?php if ($backups !== []): ?>
-                    <p class="muted"><?= e(t('{n} sauvegarde(s) sur le serveur, la plus récente : {nom}.', ['n' => count($backups), 'nom' => basename($backups[0])])) ?></p>
+                    <p class="muted"><?= e(t('{n} sauvegarde(s) sur le serveur ({taille}), la plus récente : {nom}.', ['n' => count($backups), 'taille' => $size($backupSize), 'nom' => basename($backups[0])])) ?></p>
                 <?php endif; ?>
                 <form method="post">
                     <?= Auth::csrfField() ?>
                     <input type="hidden" name="action" value="backup">
                     <button type="submit"><?= e(t('Télécharger une sauvegarde')) ?></button>
                 </form>
+                <form method="post" class="inline-settings">
+                    <?= Auth::csrfField() ?>
+                    <input type="hidden" name="action" value="keep">
+                    <label for="keep"><?= e(t('Sauvegardes à conserver')) ?></label>
+                    <select id="keep" name="keep">
+                        <?php foreach (Backup::KEEP_CHOICES as $n): ?>
+                            <option value="<?= $n ?>" <?= $n === Backup::keep() ? 'selected' : '' ?>><?= $n ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <button type="submit" class="button--secondary"><?= e(t('Enregistrer')) ?></button>
+                </form>
+                <p class="muted"><?= e(t('Chaque sauvegarde contient tous les PDF. Au-delà de ce nombre, les plus anciennes sont supprimées du serveur.')) ?></p>
             </section>
         </div>
     </div>

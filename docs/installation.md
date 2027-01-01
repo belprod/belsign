@@ -116,7 +116,7 @@ php /home/votre-compte/belsign/scripts/backup.php
 
 Chez OVH, la tâche planifiée pointe directement sur le fichier `belsign/scripts/backup.php`, avec la version de PHP choisie.
 
-Chaque exécution crée une archive datée dans `storage/backups/` et conserve les 30 plus récentes. La base y est copiée de façon cohérente, même si quelqu'un signe au même moment.
+Chaque exécution crée une archive datée dans `storage/backups/` et conserve les 30 plus récentes (nombre réglable dans **Réglages > Sauvegarde et mises à jour**). La base y est copiée de façon cohérente, même si quelqu'un signe au même moment.
 
 **Téléchargez régulièrement `storage/backups/` sur un autre support**, au moins une fois par semaine : une sauvegarde restée sur le serveur ne protège pas d'une panne du serveur.
 

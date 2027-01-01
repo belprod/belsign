@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Belsign;
+
+/** Copies du PDF signe par email, selon les options du modele. */
+final class DocumentMailer
+{
+    /**
+     * @param bool $onlyFailed nouvel essai : seulement les copies pas encore parties
+     * @return bool faux si au moins un envoi a echoue
+     */
+    public static function send(array $document, array $model, string $pdf, string $filename, bool $onlyFailed = false): bool
+    {
+        $id = (int) $document['id'];
+        $signer = trim($document['prenom'] . ' ' . $document['nom']);
+        $ok = true;
+
+        if (!empty($model['email_copy_signer']) && !empty($document['email']) && !($onlyFailed && $document['email_sent'])) {
+            $sent = Mailer::sendDocumentCopy((string) $document['email'], $signer, $model['name'], $pdf, $filename);
+            DocumentRepository::setEmailSent($id, $sent);
+            $ok = $sent;
+        }
+
+        $creator = $document['created_by'] ? UserRepository::find((int) $document['created_by']) : null;
+        $wantsUser = $onlyFailed ? $document['user_email_sent'] !== null && !$document['user_email_sent'] : !empty($model['email_copy_user']);
+
+        if ($wantsUser && $creator !== null) {
+            $sent = Mailer::sendUserCopy((string) $creator['email'], $signer, $model['name'], $pdf, $filename, $creator['lang'] ?? null);
+            DocumentRepository::setUserEmailSent($id, $sent);
+            $ok = $sent && $ok;
+        }
+
+        return $ok;
+    }
+
+    /** Une copie demandee n'est pas partie : un nouvel essai est possible. */
+    public static function hasFailed(array $document): bool
+    {
+        return !empty($document['pdf_path']) && (
+            (!empty($document['email_copy_signer']) && !empty($document['email']) && !$document['email_sent'])
+            || ($document['user_email_sent'] !== null && !$document['user_email_sent'])
+        );
+    }
+}

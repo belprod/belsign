@@ -11,6 +11,9 @@ namespace Belsign;
  */
 final class DocumentRepository
 {
+    /** Au-dela, une validation sans PDF est consideree comme interrompue (secondes). */
+    private const VALIDATION_TIMEOUT = 600;
+
     /**
      * @param array{model_id:int,client:string,nom:string,prenom:string,
      *   date_autorisation:string,lieu:?string,domicile:?string,email:?string,
@@ -64,26 +67,87 @@ final class DocumentRepository
         $stmt->execute([$id]);
         $row = $stmt->fetch();
 
-        return $row ?: null;
+        return $row ? self::hydrate($row) : null;
+    }
+
+    private static function hydrate(array $row): array
+    {
+        $row['pdf_path'] = Storage::resolve($row['pdf_path']);
+
+        return $row;
+    }
+
+    /** Modele fige pour ce document, ou null (jamais fige, ou deja valide). */
+    public static function snapshot(int $id): ?array
+    {
+        $stmt = Db::connection()->prepare('SELECT data FROM document_snapshots WHERE document_id = ?');
+        $stmt->execute([$id]);
+        $data = json_decode((string) $stmt->fetchColumn(), true);
+
+        return is_array($data) ? $data : null;
+    }
+
+    public static function saveSnapshot(int $id, array $data): void
+    {
+        Db::connection()->prepare('INSERT OR REPLACE INTO document_snapshots (document_id, data) VALUES (?, ?)')
+            ->execute([$id, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+    }
+
+    /** Documents commences par un utilisateur et pas encore valides. */
+    public static function pendingFor(int $userId, int $limit = 10): array
+    {
+        $stmt = Db::connection()->prepare(
+            'SELECT d.id, d.nom, d.prenom, d.date_autorisation, m.name AS model_name
+             FROM documents d JOIN models m ON m.id = d.model_id
+             WHERE d.created_by = ? AND d.pdf_path IS NULL
+             ORDER BY d.created_at DESC LIMIT ' . $limit
+        );
+        $stmt->execute([$userId]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Efface definitivement un document : PDF, signatures et saisie. Les
+     * sauvegardes deja faites le contiennent toujours.
+     */
+    public static function delete(array $document): void
+    {
+        $id = (int) $document['id'];
+        $path = (string) ($document['pdf_path'] ?? '');
+
+        // Fichier d'abord : si l'effacement echoue, le document reste
+        // visible dans l'historique au lieu de laisser un PDF orphelin.
+        if ($path !== '' && is_file($path) && !unlink($path)) {
+            throw new \RuntimeException('Impossible d\'effacer le PDF.');
+        }
+
+        SignatureRepository::deleteForDocument($id);
+        $db = Db::connection();
+        $db->prepare('DELETE FROM document_snapshots WHERE document_id = ?')->execute([$id]);
+        $db->prepare('DELETE FROM documents WHERE id = ?')->execute([$id]);
     }
 
     public static function setPdf(int $id, string $path, string $sha256): void
     {
         $stmt = Db::connection()->prepare('UPDATE documents SET pdf_path = ?, pdf_sha256 = ? WHERE id = ?');
         $stmt->execute([$path, $sha256, $id]);
+        // Le PDF fait foi : la copie figee du modele ne sert plus.
+        Db::connection()->prepare('DELETE FROM document_snapshots WHERE document_id = ?')->execute([$id]);
     }
 
     /**
      * Reserve la validation d'un document (une seule fois, meme en cas de
      * double envoi simultane). Retourne false si deja valide ou en cours.
+     * Une validation interrompue (coupure du serveur) peut etre reprise.
      */
     public static function claimValidation(int $id): bool
     {
         $stmt = Db::connection()->prepare(
             "UPDATE documents SET validated_at = datetime('now')
-             WHERE id = ? AND validated_at IS NULL AND pdf_path IS NULL"
+             WHERE id = ? AND pdf_path IS NULL AND (validated_at IS NULL OR validated_at < datetime('now', ?))"
         );
-        $stmt->execute([$id]);
+        $stmt->execute([$id, '-' . self::VALIDATION_TIMEOUT . ' seconds']);
 
         return $stmt->rowCount() === 1;
     }
@@ -97,7 +161,9 @@ final class DocumentRepository
     /** Un document est fige des qu'il est valide (ou en cours de validation). */
     public static function isLocked(array $document): bool
     {
-        return !empty($document['pdf_path']) || !empty($document['validated_at']);
+        return !empty($document['pdf_path'])
+            || (!empty($document['validated_at'])
+                && strtotime($document['validated_at'] . ' UTC') >= time() - self::VALIDATION_TIMEOUT);
     }
 
     public static function setEmailSent(int $id, bool $sent): void
@@ -116,15 +182,41 @@ final class DocumentRepository
     /**
      * @param array{client?:string,nom?:string,prenom?:string,date_autorisation?:string} $filters
      */
-    public static function search(array $filters, int $limit = 100): array
+    public static function search(array $filters, int $limit = 100, int $offset = 0): array
+    {
+        [$where, $params] = self::conditions($filters);
+        $stmt = Db::connection()->prepare(
+            'SELECT d.*, m.name AS model_name, m.email_copy_signer, u.email AS created_by_email
+             FROM documents d
+             JOIN models m ON m.id = d.model_id
+             LEFT JOIN users u ON u.id = d.created_by' . $where
+            . ' ORDER BY d.created_at DESC, d.id DESC LIMIT ' . $limit . ' OFFSET ' . max(0, $offset)
+        );
+        $stmt->execute($params);
+
+        return array_map([self::class, 'hydrate'], $stmt->fetchAll());
+    }
+
+    public static function count(array $filters): int
+    {
+        [$where, $params] = self::conditions($filters);
+        $stmt = Db::connection()->prepare('SELECT COUNT(*) FROM documents d' . $where);
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /** @return array{0:string,1:array<string,string>} clause WHERE et parametres */
+    private static function conditions(array $filters): array
     {
         $conditions = [];
         $params = [];
 
         foreach (['client', 'nom', 'prenom'] as $field) {
             if (!empty($filters[$field])) {
-                $conditions[] = "d.{$field} LIKE :{$field}";
-                $params[":{$field}"] = '%' . $filters[$field] . '%';
+                // Sans tenir compte des accents ni des majuscules.
+                $conditions[] = "instr(belsign_fold(d.{$field}), :{$field}) > 0";
+                $params[":{$field}"] = Db::fold($filters[$field]);
             }
         }
 
@@ -133,20 +225,6 @@ final class DocumentRepository
             $params[':date_autorisation'] = $filters['date_autorisation'];
         }
 
-        $sql = 'SELECT d.*, m.name AS model_name, m.email_copy_signer, u.email AS created_by_email
-                FROM documents d
-                JOIN models m ON m.id = d.model_id
-                LEFT JOIN users u ON u.id = d.created_by';
-
-        if ($conditions !== []) {
-            $sql .= ' WHERE ' . implode(' AND ', $conditions);
-        }
-
-        $sql .= ' ORDER BY d.created_at DESC LIMIT ' . $limit;
-
-        $stmt = Db::connection()->prepare($sql);
-        $stmt->execute($params);
-
-        return $stmt->fetchAll();
+        return [$conditions !== [] ? ' WHERE ' . implode(' AND ', $conditions) : '', $params];
     }
 }

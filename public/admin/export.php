@@ -39,6 +39,13 @@ fputcsv($csv, [
 
 $pdfs = [];
 
+// Un texte saisi commencant par = + - @ serait execute comme une formule par
+// Excel : l'apostrophe le force en texte.
+$cell = static fn (?string $v): string => preg_match('/^[\s]*[=+\-@]/u', (string) $v) === 1 ? "'" . $v : (string) $v;
+$localTime = static fn (?string $utc): string => $utc
+    ? (new DateTimeImmutable($utc, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('Y-m-d H:i:s')
+    : '';
+
 foreach ($documents as $document) {
     $model = $models[$document['model_id']] ??= ModelRepository::find((int) $document['model_id']);
     $file = '';
@@ -58,20 +65,20 @@ foreach ($documents as $document) {
 
     fputcsv($csv, [
         format_date($document['date_autorisation']),
-        $document['prenom'],
-        $document['nom'],
-        $document['client'],
-        $document['model_name'],
+        $cell($document['prenom']),
+        $cell($document['nom']),
+        $cell($document['client']),
+        $cell($document['model_name']),
         $document['mineur'] ? t('Oui') : t('Non'),
-        trim(($document['representant1_prenom'] ?? '') . ' ' . ($document['representant1_nom'] ?? '')),
-        trim(($document['representant2_prenom'] ?? '') . ' ' . ($document['representant2_nom'] ?? '')),
-        $document['email'] ?? '',
-        $document['lieu'] ?? '',
+        $cell(trim(($document['representant1_prenom'] ?? '') . ' ' . ($document['representant1_nom'] ?? ''))),
+        $cell(trim(($document['representant2_prenom'] ?? '') . ' ' . ($document['representant2_nom'] ?? ''))),
+        $cell($document['email'] ?? ''),
+        $cell($document['lieu'] ?? ''),
         $document['pdf_path'] ? t('Signé') : t('En attente'),
         $file,
         $document['pdf_sha256'] ?? '',
         $document['created_by_email'] ?? '',
-        $document['created_at'],
+        $localTime($document['created_at']),
     ], ';', '"', '');
 }
 
@@ -90,19 +97,28 @@ if (!class_exists(ZipArchive::class)) {
 }
 
 $zipPath = rtrim((string) config('storage.path'), '/') . '/temp/export-' . bin2hex(random_bytes(6)) . '.zip';
+// Supprimee meme si le telechargement est interrompu.
+register_shutdown_function(static function () use ($zipPath): void {
+    @unlink($zipPath);
+});
 $zip = new ZipArchive();
-$zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+    throw new RuntimeException('Export : archive impossible a creer.');
+}
+
 $zip->addFromString($csvName, $table);
 
 foreach ($pdfs as $name => $path) {
     $zip->addFile($path, 'PDF/' . $name);
 }
 
-$zip->close();
+if (!$zip->close()) {
+    throw new RuntimeException('Export : archive impossible a ecrire (espace disque ?).');
+}
 
 header('Content-Type: application/zip');
 header('Content-Disposition: attachment; filename="belsign-export-' . $stamp . '.zip"');
 header('Content-Length: ' . filesize($zipPath));
 header('Cache-Control: no-store');
 readfile($zipPath);
-unlink($zipPath);

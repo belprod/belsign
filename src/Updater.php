@@ -124,6 +124,14 @@ final class Updater
         }
 
         @set_time_limit(300);
+        // Fermer l'onglet ne doit pas interrompre le remplacement des fichiers.
+        ignore_user_abort(true);
+        $lock = fopen(Storage::root() . '/temp/update.lock', 'c');
+
+        if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
+            throw new RuntimeException(t('Une mise à jour est déjà en cours.'));
+        }
+
         $version = $latest['version'];
         $temp = rtrim((string) config('storage.path'), '/') . '/temp/update-' . $version . '-' . bin2hex(random_bytes(4));
         $zipFile = $temp . '.zip';
@@ -158,10 +166,12 @@ final class Updater
             $backup = Backup::create();
 
             // 4. Remplacement des fichiers (jamais config/.env ni storage/).
-            $count = self::copyTree($source, self::root());
+            $count = self::replaceFiles($source, self::root(), $temp . '-ancien');
         } finally {
             @unlink($zipFile);
             self::removeTree($temp);
+            flock($lock, LOCK_UN);
+            fclose($lock);
         }
 
         Settings::set('update_check', null);
@@ -178,7 +188,42 @@ final class Updater
         return (string) realpath(__DIR__ . '/..');
     }
 
-    private static function copyTree(string $source, string $target): int
+    /**
+     * Remplace les fichiers de l'application. En cas d'echec en cours de
+     * route, les anciens fichiers sont remis en place : jamais de melange
+     * de deux versions.
+     */
+    private static function replaceFiles(string $source, string $target, string $previous): int
+    {
+        $done = [];
+
+        try {
+            $count = self::copyTree($source, $target, $previous, $done);
+        } catch (\Throwable $e) {
+            $restored = true;
+
+            foreach (array_reverse($done) as $relative) {
+                $old = $previous . '/' . $relative;
+                $restored = (is_file($old) ? @copy($old, $target . '/' . $relative) : @unlink($target . '/' . $relative)) && $restored;
+            }
+
+            if (!$restored) {
+                // Les originaux sont gardes pour une remise en place par FTP.
+                throw new RuntimeException($e->getMessage() . ' ' . t('Anciens fichiers à remettre par FTP : {dossier}.', ['dossier' => 'storage/temp/' . basename($previous)]));
+            }
+
+            self::removeTree($previous);
+
+            throw new RuntimeException($e->getMessage() . ' ' . t('La version précédente a été remise en place.'));
+        }
+
+        self::removeTree($previous);
+
+        return $count;
+    }
+
+    /** @param list<string> $done fichiers deja remplaces, pour un retour en arriere */
+    private static function copyTree(string $source, string $target, string $previous, array &$done): int
     {
         $count = 0;
         $iterator = new RecursiveIteratorIterator(
@@ -206,12 +251,19 @@ final class Updater
             // Ecriture dans un fichier temporaire puis renommage : un fichier
             // n'est jamais lu a moitie ecrit.
             $tmp = $destination . '.update-tmp';
+            $old = $previous . '/' . $relative;
+
+            if (is_file($destination)
+                && ((!is_dir(dirname($old)) && !mkdir(dirname($old), 0775, true)) || !copy($destination, $old))) {
+                throw new RuntimeException(t('Impossible de remplacer {fichier}.', ['fichier' => $relative]));
+            }
 
             if (!copy($item->getPathname(), $tmp) || !rename($tmp, $destination)) {
                 @unlink($tmp);
                 throw new RuntimeException(t('Impossible de remplacer {fichier}.', ['fichier' => $relative]));
             }
 
+            $done[] = $relative;
             $count++;
         }
 

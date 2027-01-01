@@ -74,7 +74,10 @@ final class SignatureRepository
             }
 
             $path = $dir . '/' . $label . '.png';
-            file_put_contents($path, $png, LOCK_EX);
+
+            if (file_put_contents($path, $png, LOCK_EX) === false) {
+                throw new \RuntimeException('Impossible d\'enregistrer la signature.');
+            }
 
             $stmt->execute([
                 ':document_id' => $documentId,
@@ -95,6 +98,8 @@ final class SignatureRepository
         $signatures = [];
 
         foreach ($stmt->fetchAll() as $row) {
+            $row['file_path'] = (string) Storage::resolve($row['file_path']);
+
             if (is_file($row['file_path'])) {
                 $signatures[$row['label']] = 'data:image/png;base64,'
                     . base64_encode((string) file_get_contents($row['file_path']));
@@ -104,12 +109,14 @@ final class SignatureRepository
         return $signatures;
     }
 
-    private static function deleteForDocument(int $documentId): void
+    public static function deleteForDocument(int $documentId): void
     {
         $stmt = Db::connection()->prepare('SELECT file_path FROM signatures WHERE document_id = ?');
         $stmt->execute([$documentId]);
 
         foreach ($stmt->fetchAll() as $row) {
+            $row['file_path'] = (string) Storage::resolve($row['file_path']);
+
             if (is_file($row['file_path'])) {
                 unlink($row['file_path']);
             }
@@ -117,6 +124,7 @@ final class SignatureRepository
 
         $stmt = Db::connection()->prepare('DELETE FROM signatures WHERE document_id = ?');
         $stmt->execute([$documentId]);
+        @rmdir(self::directory($documentId));
     }
 
     private static function directory(int $documentId): string

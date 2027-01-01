@@ -6,7 +6,9 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\Auth;
 use Belsign\Nav;
+use Belsign\DocumentPresenter;
 use Belsign\DocumentRepository;
+use Belsign\Layout;
 use Belsign\ModelRepository;
 
 $user = Auth::requireLogin();
@@ -94,6 +96,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        // Age verifie des que la date de naissance est demandee : un mineur ne
+        // peut pas signer seul comme un adulte.
+        $birth = (string) ($values['date_naissance'] ?? '');
+
+        if ($birth !== '' && !isset($errors['date_naissance'])) {
+            $signedOn = belsign_valid_date((string) ($values['date_autorisation'] ?? '')) ? (string) $values['date_autorisation'] : date('Y-m-d');
+            $adultOn = (new \DateTimeImmutable($birth))->modify('+18 years')->format('Y-m-d');
+
+            if ($birth > date('Y-m-d')) {
+                $errors['date_naissance'] = t('Date invalide.');
+            } elseif ($adultOn > min($signedOn, date('Y-m-d')) && empty($values['mineur'])) {
+                if (array_key_exists('mineur', $values)) {
+                    $errors['mineur'] = t('D\'après sa date de naissance, la personne est mineure : cochez cette case et renseignez son représentant légal.');
+                } else {
+                    $errors['date_naissance'] = t('La personne est mineure, et ce modèle ne prévoit pas la signature des représentants légaux. Utilisez un autre modèle.');
+                }
+            }
+        }
+
         if ($errors === []) {
             $mineur = (bool) ($values['mineur'] ?? false);
 
@@ -120,6 +141,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'created_by' => $user['id'],
             ]);
 
+            // Le texte que la personne va lire et signer ne changera plus.
+            DocumentPresenter::frozenModel((array) DocumentRepository::find($documentId), $model);
+
             // Memorise les informations de la session de tournage.
             foreach (BELSIGN_SESSION_FIELDS as $key) {
                 if (($values[$key] ?? '') !== '') {
@@ -142,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?= \Belsign\Branding::head() ?>
 </head>
 <body>
-    <?= Nav::render($user) ?>
+    <?= Nav::signing() ?>
     <div class="container">
         <p class="step-indicator"><?= e(t('Étape 2 sur 4 — Renseignez le document')) ?></p>
         <h1><?= e($model['name']) ?></h1>
@@ -156,23 +180,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if (isset($errors['_csrf'])): ?>
             <div class="error"><?= e($errors['_csrf']) ?></div>
         <?php endif; ?>
-        <form method="post" novalidate>
+        <form method="post" novalidate autocomplete="off" <?= Layout::sessionGuard() ?>>
             <?= Auth::csrfField() ?>
             <?php foreach ($fields as $field): ?>
-                <?php $key = $field['key']; ?>
+                <?php
+                $key = $field['key'];
+                $aria = (!empty($field['required']) ? ' aria-required="true"' : '')
+                    . (isset($errors[$key]) ? ' aria-invalid="true" aria-describedby="erreur-' . e($key) . '"' : '');
+                ?>
                 <div class="<?= $field['type'] === 'checkbox' ? 'checkbox-field' : 'field' ?>"
                      <?php if (isset($field['condition'])): ?>data-condition="<?= e($field['condition']) ?>"<?php endif; ?>>
                     <?php if ($field['type'] === 'checkbox'): ?>
                         <input type="checkbox" id="<?= e($key) ?>" name="<?= e($key) ?>"
-                               <?= !empty($values[$key]) ? 'checked' : '' ?>>
+                               <?= !empty($values[$key]) ? 'checked' : '' ?><?= $aria ?>>
                         <label for="<?= e($key) ?>"><?= e(\Belsign\FieldCatalog::formLabel($field)) ?></label>
                     <?php else: ?>
                         <label for="<?= e($key) ?>"><?= e(\Belsign\FieldCatalog::formLabel($field)) ?></label>
                         <input type="<?= e($field['type']) ?>" id="<?= e($key) ?>" name="<?= e($key) ?>"
-                               value="<?= e((string) ($values[$key] ?? '')) ?>">
+                               value="<?= e((string) ($values[$key] ?? '')) ?>" maxlength="200" autocomplete="off"<?= $aria ?>>
                     <?php endif; ?>
                     <?php if (isset($errors[$key])): ?>
-                        <div class="error"><?= e($errors[$key]) ?></div>
+                        <div class="error" id="erreur-<?= e($key) ?>"><?= e($errors[$key]) ?></div>
                     <?php endif; ?>
                 </div>
             <?php endforeach; ?>
@@ -188,7 +216,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 toggle.addEventListener('change', sync);
                 sync();
             });
+            var firstError = document.querySelector('[aria-invalid]');
+            if (firstError) { firstError.focus(); }
         </script>
+        <?= Layout::script('session') ?>
     </div>
 </body>
 </html>

@@ -11,6 +11,22 @@ namespace Belsign;
  */
 final class Nav
 {
+    /**
+     * Barre reduite du parcours de signature : l'appareil est entre les
+     * mains de la personne qui signe, aucun lien vers l'historique, les
+     * modeles ou le compte.
+     */
+    public static function signing(): string
+    {
+        return '<header class="nav nav--signing"><div class="nav-inner"><span class="nav-brand">' . Branding::navBrand() . '</span>'
+            . '<div class="nav-signing">' . Layout::langSwitch()
+            . '<a class="nav-link" id="leave-signing" href="/app/choix-modele.php" data-confirm="'
+            . e(t('Quitter la signature ? Rendez d\'abord l\'appareil à la personne qui vous accompagne.')) . '">' . e(t('Quitter')) . '</a>'
+            . '</div></div></header>'
+            . '<script nonce="' . e(csp_nonce()) . '">document.getElementById("leave-signing").addEventListener("click", function (e) {'
+            . ' if (!window.confirm(this.getAttribute("data-confirm"))) { e.preventDefault(); } });</script>';
+    }
+
     public static function render(array $user): string
     {
         $links = [];

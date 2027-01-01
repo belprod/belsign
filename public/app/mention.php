@@ -32,7 +32,7 @@ if (trim((string) $model['mention']) === '') {
     <?= \Belsign\Branding::head() ?>
 </head>
 <body>
-    <?= Nav::render($user) ?>
+    <?= Nav::signing() ?>
     <div class="container">
         <p class="step-indicator"><?= e(t('Étape 1 sur 4 — À lire avant de commencer')) ?></p>
         <h1><?= e($model['name']) ?></h1>

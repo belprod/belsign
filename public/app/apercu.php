@@ -26,9 +26,23 @@ if ((int) $document['created_by'] !== $user['id'] && $user['role'] !== 'admin') 
     exit;
 }
 
-$model = ModelRepository::find((int) $document['model_id']);
+// Document valide : seul le PDF signe fait foi, jamais une reconstitution a
+// partir du modele actuel.
+if (!empty($document['pdf_path'])) {
+    header('Location: /app/pdf.php?document=' . $documentId);
+    exit;
+}
+
+$model = DocumentPresenter::frozenModel($document, ModelRepository::find((int) $document['model_id']));
+$missing = array_diff_key(DocumentPresenter::signatureLabels($document, $model), \Belsign\SignatureRepository::asDataUris($documentId)) !== [];
+
+// Rien a relire tant que les signatures manquent : retour a la lecture.
+if ($missing && !DocumentRepository::isLocked($document)) {
+    header('Location: /app/signature.php?document=' . $documentId);
+    exit;
+}
+
 $content = DocumentPresenter::render($document, $model);
-$isValidated = $document['pdf_path'] !== null;
 ?>
 <!doctype html>
 <html lang="<?= e(\Belsign\I18n::lang()) ?>">
@@ -39,13 +53,12 @@ $isValidated = $document['pdf_path'] !== null;
     <?= \Belsign\Branding::head() ?>
 </head>
 <body>
-    <?= Nav::render($user) ?>
+    <?= Nav::signing() ?>
     <div class="page-actions">
-        <?php if ($isValidated): ?>
-            <span class="muted"><?= e(t('Document déjà validé')) ?></span>
-            <a class="button" href="/app/pdf.php?document=<?= $documentId ?>"><?= e(t('Télécharger le PDF')) ?></a>
+        <?php if (DocumentRepository::isLocked($document)): ?>
+            <span class="muted" role="status"><?= e(t('Validation en cours : rechargez la page dans un instant.')) ?></span>
         <?php else: ?>
-            <span class="muted"><?= e(t('Étape 4 sur 4 — Relisez avant de valider')) ?></span>
+            <span class="muted"><?= e(t('Étape 4 sur 4 — Vérifiez, puis validez')) ?></span>
             <a class="page-actions__link" href="/app/signature.php?document=<?= $documentId ?>"><?= e(t('Refaire les signatures')) ?></a>
             <form method="post" action="/app/valider.php?document=<?= $documentId ?>">
                 <?= Auth::csrfField() ?>

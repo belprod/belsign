@@ -33,7 +33,12 @@ function belsign_load_env(string $path): array
         [$key, $value] = explode('=', $line, 2);
         $key = trim($key);
         $value = trim($value);
-        $value = trim($value, "\"'");
+
+        // Une seule paire de guillemets autour de la valeur est retiree : un
+        // mot de passe peut lui-meme commencer ou finir par un guillemet.
+        if (preg_match('/^(["\'])(.*)\1$/', $value, $m) === 1) {
+            $value = $m[2];
+        }
 
         $values[$key] = $value;
     }

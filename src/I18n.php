@@ -34,7 +34,7 @@ final class I18n
         self::$lang = self::valid($cookie) ? $cookie : (self::valid($default) ? $default : 'fr');
     }
 
-    public static function valid(?string $lang): bool
+    public static function valid(mixed $lang): bool
     {
         return is_string($lang) && isset(self::LANGS[$lang]);
     }

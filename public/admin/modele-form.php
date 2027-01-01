@@ -269,7 +269,7 @@ $fieldGroups = FieldCatalog::groups();
 <body class="editor-body">
     <?= Nav::render($user) ?>
 
-    <form id="model-form" method="post" enctype="multipart/form-data"
+    <form id="model-form" method="post" <?= \Belsign\Layout::sessionGuard() ?> enctype="multipart/form-data"
           action="/admin/modele-form.php<?= $model !== null ? '?id=' . (int) $model['id'] : '' ?>">
         <?= Auth::csrfField() ?>
         <input type="hidden" name="model_id" value="<?= $model !== null ? (int) $model['id'] : '' ?>">
@@ -510,7 +510,7 @@ $fieldGroups = FieldCatalog::groups();
             var I18N = <?= \Belsign\I18n::js([
                 'Zone de signature : {nom}', 'Modifications non enregistrées', 'Afficher ce paragraphe pour tout le monde',
                 'Réserver ce paragraphe aux mineurs', 'Rien pour l\'instant : insérez des champs dans le texte.',
-                'Retirer cette signature du document', 'Ajouter à l\'endroit du curseur', 'Remplacer', 'Choisir une image',
+                'Alignement', 'Style du paragraphe', 'Retirer cette signature du document', 'Ajouter à l\'endroit du curseur', 'Remplacer', 'Choisir une image',
                 'Case « la personne est mineure »', 'Email (pour recevoir une copie)',
                 'Lecture du PDF…', 'Choisir un PDF', 'Afficher le PDF d\'origine', 'Masquer le PDF d\'origine',
                 'Ce fichier n\'est pas un PDF lisible.', 'Ce PDF est protégé par un mot de passe : demandez une version non protégée.',
@@ -636,6 +636,15 @@ $fieldGroups = FieldCatalog::groups();
                 if (!(e.submitter && e.submitter.hasAttribute('data-preview'))) {
                     dirty = false;
                 }
+            });
+
+            // Session fermee ou serveur injoignable : rien n'a ete envoye.
+            form.addEventListener('session-refused', markDirty);
+
+            // Menus de la barre d'outils : Quill ne leur donne pas de nom.
+            document.querySelectorAll('#editor-toolbar .ql-picker').forEach(function (picker) {
+                var label = picker.querySelector('.ql-picker-label');
+                if (label) { label.setAttribute('aria-label', picker.classList.contains('ql-align') ? t('Alignement') : t('Style du paragraphe')); }
             });
 
             document.addEventListener('keydown', function (e) {
@@ -1006,5 +1015,6 @@ $fieldGroups = FieldCatalog::groups();
             });
         })();
     </script>
+    <?= \Belsign\Layout::script('session') ?>
 </body>
 </html>

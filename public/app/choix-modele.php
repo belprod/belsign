@@ -5,11 +5,13 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\Auth;
+use Belsign\DocumentRepository;
 use Belsign\ModelRepository;
 use Belsign\Nav;
 
 $user = Auth::requireLogin();
 $models = ModelRepository::active();
+$pending = DocumentRepository::pendingFor((int) $user['id']);
 ?>
 <!doctype html>
 <html lang="<?= e(\Belsign\I18n::lang()) ?>">
@@ -36,6 +38,23 @@ $models = ModelRepository::active();
                     </a>
                 <?php endforeach; ?>
             </div>
+        <?php endif; ?>
+
+        <?php if ($pending !== []): ?>
+            <section class="card dash-panel pending-own">
+                <h2><?= e(t('À reprendre')) ?></h2>
+                <ul class="dash-list">
+                    <?php foreach ($pending as $d): ?>
+                        <li>
+                            <div>
+                                <strong><?= e($d['prenom'] . ' ' . $d['nom']) ?></strong>
+                                <span class="muted"><?= e($d['model_name']) ?> · <?= e(format_date($d['date_autorisation'])) ?></span>
+                            </div>
+                            <a href="/app/apercu.php?document=<?= (int) $d['id'] ?>"><?= e(t('Reprendre')) ?></a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
         <?php endif; ?>
     </div>
 </body>

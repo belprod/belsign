@@ -269,7 +269,7 @@ final class Auth
         return '<input type="hidden" name="csrf_token" value="' . e(self::csrfToken()) . '">';
     }
 
-    public static function verifyCsrf(?string $token): bool
+    public static function verifyCsrf(mixed $token): bool
     {
         return is_string($token) && hash_equals($_SESSION[self::SESSION_CSRF] ?? '', $token);
     }
@@ -298,6 +298,12 @@ final class Auth
         $perIp->execute([$ip, $window]);
 
         return (int) $perIp->fetchColumn() >= $maxAttempts * 4;
+    }
+
+    /** Message affiche quand isLocked() est vrai. */
+    public static function lockedMessage(): string
+    {
+        return t('Trop de tentatives. Réessayez dans {n} minutes.', ['n' => max(1, (int) config('auth.login_lockout_minutes', 15))]);
     }
 
     public static function recordFailure(string $identifier, string $ip): void

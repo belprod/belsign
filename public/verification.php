@@ -21,6 +21,8 @@ $recovery = isset($_GET['secours']) || isset($_POST['recovery']);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Auth::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $error = t('Votre session a expiré, veuillez réessayer.');
+    } elseif (Auth::isLocked('2fa:' . $user['id'], Auth::clientIp())) {
+        $error = Auth::lockedMessage();
     } elseif (Auth::verifySecondFactor($user, (string) ($_POST['code'] ?? ''))) {
         Auth::completeLogin($user);
         header('Location: /index.php');

@@ -291,7 +291,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocking) {
                 'SMTP_HOST=' . $values['smtp_host'],
                 'SMTP_PORT=' . $values['smtp_port'],
                 'SMTP_USERNAME=' . $values['smtp_username'],
-                'SMTP_PASSWORD=' . $smtpPassword,
+                'SMTP_PASSWORD="' . $smtpPassword . '"',
                 'SMTP_ENCRYPTION=' . $values['smtp_encryption'],
                 'MAIL_FROM_ADDRESS=' . $values['mail_from'],
                 'MAIL_FROM_NAME=' . $values['app_name'],

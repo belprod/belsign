@@ -18,7 +18,7 @@ use PDO;
  */
 final class Migrator
 {
-    public const SCHEMA_VERSION = 2;
+    public const SCHEMA_VERSION = 3;
 
     /** Lance la migration si la base n'est pas a jour. Cout : une lecture des reglages (deja en cache). */
     public static function runIfNeeded(): void

@@ -12,6 +12,30 @@ Les changements notables de chaque version. Format inspiré de [Keep a Changelog
   - Sont signalés à l'écran : les zones à remplir non reconnues, les mots déjà inscrits sur les pointillés, une date ou un lieu demandés à plusieurs endroits, et la partie réservée aux mineurs.
   - La lecture se fait dans le navigateur : le PDF n'est envoyé nulle part.
   - Les documents scannés, qui ne contiennent pas de texte, ne sont pas pris en charge.
+- **Lire avant de signer** : le document complet s'affiche avant les cadres de signature. Son texte est figé à ce moment-là, même si le modèle est modifié ensuite.
+- **Menu masqué pendant la signature** : la personne qui signe ne voit plus les liens vers l'historique et les réglages.
+- **Contrôle de l'âge** : si la date de naissance est demandée, une personne mineure ne peut plus signer sans représentant légal.
+- **Historique** : suppression définitive d'un document, renvoi d'une copie email en échec, pages de 50 documents, recherche sans tenir compte des accents.
+- **Documents à reprendre** : chaque utilisateur retrouve ses documents commencés sous la liste des modèles.
+- **Sauvegardes** : espace occupé affiché, nombre d'archives à conserver réglable.
+
+### Corrigé
+
+- Signature déformée sur téléphone.
+- Une signature oubliée n'efface plus les autres.
+- Session expirée pendant une saisie : la page reste en place et rien n'est perdu.
+- Documents introuvables après un changement de dossier ou d'hébergeur.
+- Validation interrompue : le document peut de nouveau être validé.
+- Serveur d'email muet : attente limitée à quelques secondes au lieu de plusieurs minutes.
+- Sauvegarde incomplète : elle est signalée et bloque la mise à jour. Si le remplacement des fichiers échoue, la version précédente est remise en place.
+- Connexion bloquée après trop d'essais : le message l'indique clairement.
+- Mot de passe SMTP commençant ou finissant par un guillemet.
+- Erreur imprévue : message clair au lieu d'une page blanche.
+- Accessibilité : contrastes, tailles des boutons sur écran tactile, libellés manquants.
+
+### Sécurité
+
+- Export : un texte saisi ne peut plus être exécuté comme une formule par Excel.
 
 ## [1.1.1] — 2027-01-01
 

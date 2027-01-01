@@ -36,7 +36,7 @@ $model = ModelRepository::find((int) $document['model_id']);
     <?= \Belsign\Branding::head() ?>
 </head>
 <body>
-    <?= Nav::render($user) ?>
+    <?= Nav::signing() ?>
     <div class="container">
         <div class="card">
             <div class="result-icon">✓</div>

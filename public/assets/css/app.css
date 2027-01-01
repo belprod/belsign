@@ -7,7 +7,7 @@
     --color-primary: #0a0a0a;
     --color-primary-hover: #292929;
     --color-primary-fg: #ffffff;
-    --color-danger: #e5484d;
+    --color-danger: #c02026;
     --color-danger-bg: #fff1f0;
     --color-danger-border: #ffd6d5;
     --color-success: #0a7a3e;
@@ -429,8 +429,10 @@ button:active,
     display: block;
     width: 100%;
     max-width: 600px;
-    height: 200px;
-    border: 1px solid var(--color-border);
+    /* Memes proportions que l'image enregistree (1200 x 600) : la signature
+       n'est jamais deformee. */
+    aspect-ratio: 2 / 1;
+    border: 1px solid #8a8a8a;
     border-radius: var(--radius);
     background: #ffffff;
     touch-action: none;
@@ -440,8 +442,9 @@ button:active,
 .signature-clear {
     display: inline-block;
     width: auto;
-    padding: 0.4rem 0.9rem;
-    font-size: 0.8125rem;
+    min-height: 44px;
+    padding: 0.4rem 1.1rem;
+    font-size: 0.875rem;
     background: transparent;
     color: var(--color-fg);
     border: 1px solid var(--color-border);
@@ -2369,4 +2372,166 @@ button.link-button:hover {
 
 .update-notice:hover span {
     text-decoration: underline;
+}
+
+/* ===================== Parcours de signature ===================== */
+
+.nav-signing {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    margin-left: auto;
+}
+
+.nav--signing .nav-inner {
+    display: flex;
+    justify-content: space-between;
+}
+
+.nav--signing .nav-link {
+    padding: 0.6rem 0;
+}
+
+.page-actions .step-indicator {
+    margin: 0 0 0.25rem;
+}
+
+.read-title {
+    margin: 0;
+    font-size: 1.375rem;
+}
+
+.signature-title {
+    margin-top: 0;
+}
+
+.signature-pad__label {
+    display: block;
+    margin-bottom: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.signature-pad .error {
+    max-width: 600px;
+}
+
+.session-alert {
+    margin-top: 1rem;
+}
+
+.session-alert a {
+    color: inherit;
+    font-weight: 600;
+}
+
+/* Barre de l'editeur : le message reste visible, ou que l'on soit. */
+#model-form > .session-alert {
+    position: fixed;
+    left: 50%;
+    bottom: 1rem;
+    z-index: 50;
+    width: min(92vw, 560px);
+    margin: 0;
+    transform: translateX(-50%);
+    box-shadow: var(--shadow-md);
+}
+
+.pending-own {
+    margin-top: 2rem;
+}
+
+/* ===================== Historique ===================== */
+
+.table-cards__actions form {
+    display: inline;
+    margin: 0;
+}
+
+button.link-button {
+    display: inline;
+    width: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0.35rem 0;
+    border: 0;
+    background: none;
+    color: var(--color-fg);
+    font: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+button.link-button:hover {
+    background: none;
+    text-decoration-thickness: 2px;
+}
+
+button.link-button--danger {
+    color: var(--color-danger);
+}
+
+.table-cards td.table-cards__actions {
+    flex-wrap: wrap;
+}
+
+@media (min-width: 1200px) {
+    .table-cards td.table-cards__actions > * + * {
+        margin-left: 0.9rem;
+    }
+}
+
+.pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.25rem;
+    margin-top: 1.25rem;
+}
+
+.pager a {
+    padding: 0.5rem 0;
+    color: var(--color-fg);
+}
+
+/* ===================== Cibles tactiles ===================== */
+
+@media (pointer: coarse), (max-width: 700px) {
+    .nav-toggle {
+        min-width: 44px;
+        min-height: 44px;
+        align-items: center;
+    }
+
+    .lang-switch a {
+        padding: 0.55rem 0.8rem;
+    }
+
+    .auth-link a,
+    .page-actions__link,
+    .search-form a,
+    .table-cards__actions a,
+    .table-cards__actions .link-button,
+    .dash-list a,
+    .dash-more a,
+    .help-toc a {
+        display: inline-block;
+        padding-top: 0.45rem;
+        padding-bottom: 0.45rem;
+    }
+
+    .checkbox-field input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        flex: none;
+    }
+
+    .checkbox-field label {
+        padding: 0.6rem 0;
+    }
+
+    .insert-btn {
+        min-height: 36px;
+    }
 }

@@ -9,6 +9,7 @@ use Phar;
 use PharData;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use RuntimeException;
 use ZipArchive;
 
 /**
@@ -22,10 +23,33 @@ use ZipArchive;
  */
 final class Backup
 {
-    /** @return array{path:string,files:int} */
-    public static function create(int $keep = 30): array
+    public const KEEP_CHOICES = [5, 10, 20, 30];
+
+    /** Nombre de sauvegardes conservees (Reglages > Sauvegarde). */
+    public static function keep(): int
     {
-        $storage = rtrim((string) config('storage.path'), '/');
+        return max(1, (int) Settings::get('backup_keep', '30'));
+    }
+
+    /** @return list<string> archives presentes, de la plus recente a la plus ancienne */
+    public static function all(): array
+    {
+        $archives = glob(Storage::root() . '/backups/belsign-*.{zip,tar.gz}', GLOB_BRACE) ?: [];
+        rsort($archives);
+
+        return $archives;
+    }
+
+    /**
+     * Une sauvegarde incomplete (disque plein...) leve une exception et ne
+     * laisse aucun fichier : elle ne passe jamais pour une sauvegarde valable.
+     *
+     * @return array{path:string,files:int}
+     */
+    public static function create(?int $keep = null): array
+    {
+        $keep ??= self::keep();
+        $storage = Storage::root();
         $backupDir = $storage . '/backups';
         $tempDir = $storage . '/temp';
 
@@ -61,14 +85,24 @@ final class Backup
         try {
             if (class_exists(ZipArchive::class)) {
                 $archive = $backupDir . '/belsign-' . $stamp . '.zip';
+                // Nom provisoire : l'archive n'apparait qu'une fois complete.
+                $partial = $tempDir . '/sauvegarde-' . bin2hex(random_bytes(6)) . '.zip';
                 $zip = new ZipArchive();
-                $zip->open($archive, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+                $ok = $zip->open($partial, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true;
 
-                foreach ($files as $name => $path) {
-                    $zip->addFile($path, $name);
+                foreach ($ok ? $files : [] as $name => $path) {
+                    $ok = $zip->addFile($path, $name) && $ok;
                 }
 
-                $zip->close();
+                $ok = $ok && @$zip->close();
+                $check = new ZipArchive();
+
+                if (!$ok || $check->open($partial) !== true || $check->numFiles !== count($files) || !rename($partial, $archive)) {
+                    @unlink($partial);
+                    throw new RuntimeException(t('La sauvegarde n\'a pas pu être écrite (espace disque ou droits d\'écriture).'));
+                }
+
+                $check->close();
             } else {
                 // Repli si l'extension zip est absente de l'hebergement.
                 $tar = $backupDir . '/belsign-' . $stamp . '.tar';
@@ -87,10 +121,7 @@ final class Backup
             @unlink($dbCopy);
         }
 
-        $archives = glob($backupDir . '/belsign-*.{zip,tar.gz}', GLOB_BRACE) ?: [];
-        rsort($archives);
-
-        foreach (array_slice($archives, max(1, $keep)) as $old) {
+        foreach (array_slice(self::all(), max(1, $keep)) as $old) {
             @unlink($old);
         }
 

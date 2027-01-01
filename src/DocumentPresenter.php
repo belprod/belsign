@@ -15,13 +15,47 @@ use Dompdf\Options;
  */
 final class DocumentPresenter
 {
-    public static function render(array $document, array $model): string
+    /** @param bool $signed faux : zones de signature vides (avant de signer) */
+    public static function render(array $document, array $model, bool $signed = true): string
     {
-        return self::logoHtml($model) . ContentRenderer::render($model['content'], self::context($document));
+        $context = self::context($document);
+
+        if (!$signed) {
+            $context['signatures'] = [];
+        }
+
+        return self::logoHtml($model) . ContentRenderer::render($model['content'], $context);
     }
 
-    private static function logoHtml(array $model): string
+    /**
+     * Modele tel que la personne l'a lu : fige au premier appel, il ne change
+     * plus jusqu'au PDF, meme si l'administrateur modifie le modele entre
+     * la lecture, la signature et la validation.
+     */
+    public static function frozenModel(array $document, array $model): array
     {
+        $snapshot = DocumentRepository::snapshot((int) $document['id']);
+
+        if ($snapshot === null) {
+            $snapshot = [
+                'name' => $model['name'],
+                'content' => $model['content'],
+                'logo_data' => self::logoDataUri($model),
+                'logo_width' => $model['logo_width'] ?? null,
+                'logo_align' => $model['logo_align'] ?? 'left',
+            ];
+            DocumentRepository::saveSnapshot((int) $document['id'], $snapshot);
+        }
+
+        return array_merge($model, $snapshot);
+    }
+
+    private static function logoDataUri(array $model): string
+    {
+        if (array_key_exists('logo_data', $model)) {
+            return (string) $model['logo_data'];
+        }
+
         $path = $model['logo_path'] ?? null;
 
         if (empty($path) || !is_file($path)) {
@@ -34,14 +68,24 @@ final class DocumentPresenter
             return '';
         }
 
-        $data = base64_encode((string) file_get_contents($path));
+        return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
+    }
+
+    private static function logoHtml(array $model): string
+    {
+        $data = self::logoDataUri($model);
+
+        if ($data === '') {
+            return '';
+        }
+
         $width = (int) ($model['logo_width'] ?? 160);
         $align = in_array($model['logo_align'] ?? 'left', ['left', 'center', 'right'], true)
             ? $model['logo_align']
             : 'left';
 
         return '<div class="doc-logo" style="text-align:' . $align . ';">'
-            . '<img src="data:' . $mime . ';base64,' . $data . '" alt="Logo" style="width:' . $width . 'px;">'
+            . '<img src="' . e($data) . '" alt="Logo" style="width:' . $width . 'px;">'
             . '</div>';
     }
 
@@ -186,7 +230,7 @@ final class DocumentPresenter
             'signatures' => SignatureRepository::asDataUris((int) $document['id']),
             'flags' => [
                 'mineur' => $mineur,
-                'representant2' => $mineur && !empty($document['representant2_nom']),
+                'representant2' => $mineur && trim(($document['representant2_nom'] ?? '') . ($document['representant2_prenom'] ?? '')) !== '',
             ],
         ];
     }

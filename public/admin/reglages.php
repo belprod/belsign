@@ -94,7 +94,7 @@ $icon = Branding::imageUrl('icon');
             <section class="card settings-section">
                 <h2><?= e(t('Nom de l\'application')) ?></h2>
                 <p class="muted"><?= e(t('Affiché dans le menu (si aucun logo), l\'onglet du navigateur et les emails.')) ?></p>
-                <input type="text" name="app_name" maxlength="60"
+                <input type="text" name="app_name" aria-label="<?= e(t('Nom de l\'application')) ?>" maxlength="60"
                        value="<?= e((string) Settings::get('app_name', '')) ?>"
                        placeholder="<?= e((string) config('app.name', 'Belsign')) ?>">
             </section>
@@ -121,7 +121,7 @@ $icon = Branding::imageUrl('icon');
                         <?php endif; ?>
                     </div>
                     <div class="settings-image__actions">
-                        <input type="file" name="logo" accept="image/png,image/jpeg,image/webp">
+                        <input type="file" name="logo" aria-label="<?= e(t('Logo')) ?>" accept="image/png,image/jpeg,image/webp">
                         <?php if ($logo !== null): ?>
                             <label class="checkbox-field"><input type="checkbox" name="remove_logo" value="1"> <?= e(t('Retirer le logo')) ?></label>
                         <?php endif; ?>
@@ -141,7 +141,7 @@ $icon = Branding::imageUrl('icon');
                         <?php endif; ?>
                     </div>
                     <div class="settings-image__actions">
-                        <input type="file" name="icon" accept="image/png,image/jpeg,image/webp">
+                        <input type="file" name="icon" aria-label="<?= e(t('Icône d\'onglet')) ?>" accept="image/png,image/jpeg,image/webp">
                         <?php if ($icon !== null): ?>
                             <label class="checkbox-field"><input type="checkbox" name="remove_icon" value="1"> <?= e(t('Retirer l\'icône')) ?></label>
                         <?php endif; ?>

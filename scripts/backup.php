@@ -11,7 +11,7 @@ declare(strict_types=1);
  * La base est copiee via "VACUUM INTO" (copie coherente meme si
  * l'application est en cours d'utilisation, contrairement a une simple
  * copie du fichier). Les N archives les plus recentes sont conservees
- * (BACKUP_KEEP, 30 par defaut), les plus anciennes sont supprimees.
+ * (BACKUP_KEEP, sinon le nombre choisi dans Reglages, 30 par defaut), les plus anciennes sont supprimees.
  *
  * Restauration : voir README, section "Restaurer une sauvegarde".
  */
@@ -26,6 +26,6 @@ require_once __DIR__ . '/../src/bootstrap.php';
 
 use Belsign\Backup;
 
-$backup = Backup::create(max(1, (int) (getenv('BACKUP_KEEP') ?: 30)));
+$backup = Backup::create(getenv('BACKUP_KEEP') ? max(1, (int) getenv('BACKUP_KEEP')) : null);
 
 printf("Sauvegarde creee : %s (%d fichiers, %.1f Mo)\n", $backup['path'], $backup['files'], filesize($backup['path']) / 1048576);

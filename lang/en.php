@@ -844,4 +844,8 @@ return [
     "Bonjour,\n\n{nom} a signé à distance le document « {titre} ».\nVous le retrouvez dans {app}.\n\nCordialement." => "Hello,\n\n{nom} has remotely signed the document “{titre}”.\nYou will find it in {app}.\n\nBest regards.",
     '{app} : des documents sont à supprimer' => '{app}: documents need to be deleted',
     "Bonjour,\n\nDocuments dont la durée de conservation est passée : {n}\nDocuments commencés et jamais signés : {m}\n\nRien n'est supprimé sans votre accord. Vérifiez la liste, puis décidez :\n{lien}\n\nCe rappel est envoyé une fois par mois au plus. Il se désactive dans les réglages." => "Hello,\n\nDocuments past their retention period: {n}\nDocuments started and never signed: {m}\n\nNothing is deleted without your approval. Check the list, then decide:\n{lien}\n\nThis reminder is sent at most once a month. It can be turned off in the settings.",
+
+    // Mise a jour : cause d'un echec (1.3.1)
+    'Espace disque insuffisant.' => 'Not enough disk space.',
+    'Droits d\'écriture insuffisants sur ce fichier ou son dossier.' => 'Insufficient write permissions on this file or its folder.',
 ];

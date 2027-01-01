@@ -248,6 +248,14 @@ final class Updater
                 continue;
             }
 
+            // Fichier inchange d'une version a l'autre : rien a ecrire, donc
+            // rien qui puisse echouer (droits, espace disque).
+            if (is_file($destination) && @filesize($destination) === $item->getSize()
+                && @hash_file('sha256', $destination) === hash_file('sha256', $item->getPathname())) {
+                continue;
+            }
+
+            error_clear_last();
             // Ecriture dans un fichier temporaire puis renommage : un fichier
             // n'est jamais lu a moitie ecrit.
             $tmp = $destination . '.update-tmp';
@@ -255,12 +263,13 @@ final class Updater
 
             if (is_file($destination)
                 && ((!is_dir(dirname($old)) && !mkdir(dirname($old), 0775, true)) || !copy($destination, $old))) {
-                throw new RuntimeException(t('Impossible de remplacer {fichier}.', ['fichier' => $relative]));
+                throw self::replaceError($relative);
             }
 
             if (!copy($item->getPathname(), $tmp) || !rename($tmp, $destination)) {
+                $error = self::replaceError($relative);
                 @unlink($tmp);
-                throw new RuntimeException(t('Impossible de remplacer {fichier}.', ['fichier' => $relative]));
+                throw $error;
             }
 
             $done[] = $relative;
@@ -268,6 +277,19 @@ final class Updater
         }
 
         return $count;
+    }
+
+    /** Message avec la cause, quand PHP la donne. */
+    private static function replaceError(string $relative): RuntimeException
+    {
+        $reason = (string) (error_get_last()['message'] ?? '');
+        $cause = match (true) {
+            preg_match('/quota|no space/i', $reason) === 1 => ' ' . t('Espace disque insuffisant.'),
+            stripos($reason, 'permission denied') !== false => ' ' . t('Droits d\'écriture insuffisants sur ce fichier ou son dossier.'),
+            default => '',
+        };
+
+        return new RuntimeException(t('Impossible de remplacer {fichier}.', ['fichier' => $relative]) . $cause);
     }
 
     private static function removeTree(string $dir): void

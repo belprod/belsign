@@ -2,6 +2,13 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.3.1] — 2027-01-01
+
+### Corrigé
+
+- Mise à jour en un clic : les fichiers identiques d'une version à l'autre ne sont plus réécrits. Un fichier inchangé mais protégé ne bloque donc plus la mise à jour.
+- En cas d'échec, le message indique la cause quand le serveur la donne : espace disque ou droits d'écriture.
+
 ## [1.3.0] — 2027-01-01
 
 ### Nouveautés

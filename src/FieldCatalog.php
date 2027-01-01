@@ -46,6 +46,26 @@ final class FieldCatalog
     }
 
     /**
+     * Date de naissance demandee pour toute personne mineure, meme si le texte
+     * ne la contient pas : elle fixe la duree de conservation (Retention).
+     */
+    public static function withBirthDate(array $fields): array
+    {
+        $keys = array_column($fields, 'key');
+        $minor = array_search('mineur', $keys, true);
+
+        if ($minor === false || in_array('date_naissance', $keys, true)) {
+            return $fields;
+        }
+
+        array_splice($fields, $minor + 1, 0, [
+            ['key' => 'date_naissance', 'label' => t('Date de naissance'), 'type' => 'date', 'required' => true, 'condition' => 'mineur'],
+        ]);
+
+        return $fields;
+    }
+
+    /**
      * Libelles des groupes de champs, dans l'ordre d'affichage de l'editeur.
      *
      * @return array<string,string>

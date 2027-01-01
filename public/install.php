@@ -16,6 +16,7 @@ require_once __DIR__ . '/../src/bootstrap.php';
 
 use Belsign\Auth;
 use Belsign\Migrator;
+use Belsign\Retention;
 use Belsign\Settings;
 use Belsign\UserRepository;
 
@@ -184,6 +185,7 @@ $values = [
     'smtp_port' => '587',
     'smtp_username' => '',
     'smtp_encryption' => 'tls',
+    'retention_years' => (string) Retention::DEFAULT_YEARS,
 ];
 $errors = [];
 
@@ -243,6 +245,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocking) {
         $errors[] = t('Port SMTP invalide.');
     }
 
+    if (Retention::validYears($values['retention_years']) === null) {
+        $errors[] = t('Durée de conservation : indiquez un nombre d\'années entre 1 et {max}.', ['max' => Retention::MAX_YEARS]);
+    }
+
     if (!in_array($values['smtp_encryption'], ['tls', 'ssl', ''], true)) {
         $values['smtp_encryption'] = 'tls';
     }
@@ -277,6 +283,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocking) {
             Settings::set('app_name', $values['app_name']);
             // Langue choisie pendant l'installation = langue par defaut.
             Settings::set('lang', \Belsign\I18n::lang());
+            Settings::set('retention_years', (string) Retention::validYears($values['retention_years']));
 
             $env = [
                 '# Genere par l\'installeur le ' . date('d/m/Y H:i') . '. Voir config/.env.example.',
@@ -390,6 +397,11 @@ ob_start();
 
         <label for="admin_password_confirm"><?= e(t('Confirmer le mot de passe')) ?></label>
         <input type="password" id="admin_password_confirm" name="admin_password_confirm" minlength="12" autocomplete="new-password" required>
+
+        <h3><?= e(t('Conservation des documents')) ?></h3>
+        <label for="retention_years"><?= e(t('Durée de conservation après la fin d\'une autorisation (en années)')) ?></label>
+        <p class="muted install-hint"><?= e(t('5 ans est la durée habituelle en France pour garder une preuve. Rien n\'est supprimé automatiquement : Belsign vous signale les documents arrivés à échéance. Modifiable ensuite, pour tous ou pour un seul modèle.')) ?></p>
+        <input type="number" id="retention_years" name="retention_years" class="input-years" min="1" max="<?= Retention::MAX_YEARS ?>" value="<?= e($values['retention_years']) ?>" required>
 
         <h3><?= e(t('Envoi des emails')) ?></h3>
         <label for="mail_from"><?= e(t('Adresse d\'expédition')) ?></label>

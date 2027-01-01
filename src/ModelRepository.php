@@ -64,9 +64,9 @@ final class ModelRepository
     {
         $stmt = Db::connection()->prepare(
             'INSERT INTO models (name, slug, description, mention, content, fields_definition, logo_path, logo_width, logo_align,
-                minor_enabled, email_copy_signer, email_copy_user, active)
+                minor_enabled, email_copy_signer, email_copy_user, duration_years, retention_years, active)
              VALUES (:name, :slug, :description, :mention, :content, :fields_definition, :logo_path, :logo_width, :logo_align,
-                :minor_enabled, :email_copy_signer, :email_copy_user, :active)'
+                :minor_enabled, :email_copy_signer, :email_copy_user, :duration_years, :retention_years, :active)'
         );
         $stmt->execute([
             ':name' => $data['name'],
@@ -81,6 +81,8 @@ final class ModelRepository
             ':minor_enabled' => (int) ($data['minor_enabled'] ?? 1),
             ':email_copy_signer' => (int) ($data['email_copy_signer'] ?? 0),
             ':email_copy_user' => (int) ($data['email_copy_user'] ?? 0),
+            ':duration_years' => $data['duration_years'] ?? null,
+            ':retention_years' => $data['retention_years'] ?? null,
             ':active' => $data['active'] ?? 1,
         ]);
 
@@ -106,6 +108,8 @@ final class ModelRepository
                 minor_enabled = :minor_enabled,
                 email_copy_signer = :email_copy_signer,
                 email_copy_user = :email_copy_user,
+                duration_years = :duration_years,
+                retention_years = :retention_years,
                 active = :active,
                 updated_at = datetime('now')
              WHERE id = :id"
@@ -123,8 +127,17 @@ final class ModelRepository
             ':minor_enabled' => (int) ($data['minor_enabled'] ?? 1),
             ':email_copy_signer' => (int) ($data['email_copy_signer'] ?? 0),
             ':email_copy_user' => (int) ($data['email_copy_user'] ?? 0),
+            ':duration_years' => $data['duration_years'] ?? null,
+            ':retention_years' => $data['retention_years'] ?? null,
             ':active' => $data['active'],
         ]);
+
+        // Documents signes avant que la duree soit renseignee : ils la
+        // prennent une fois, puis ne suivent plus les changements du modele.
+        if (!empty($data['duration_years'])) {
+            Db::connection()->prepare('UPDATE documents SET duration_years = ? WHERE model_id = ? AND duration_years IS NULL')
+                ->execute([$data['duration_years'], $id]);
+        }
     }
 
     private static function hydrate(array $row): array

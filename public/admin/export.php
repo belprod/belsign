@@ -5,9 +5,8 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\Auth;
-use Belsign\DocumentPresenter;
+use Belsign\DocumentArchive;
 use Belsign\DocumentRepository;
-use Belsign\ModelRepository;
 
 /*
  * Export groupe des documents de l'historique (memes filtres que la
@@ -23,9 +22,19 @@ $filters = [
     'prenom' => trim((string) ($_GET['prenom'] ?? '')),
     'date_autorisation' => trim((string) ($_GET['date_autorisation'] ?? '')),
 ];
+
+// Selection de l'historique : seulement ces documents.
+if (is_string($_GET['ids'] ?? null)) {
+    $filters = ['ids' => explode(',', $_GET['ids'])];
+}
+
 $documents = DocumentRepository::search($filters, 100000);
-$pdfDir = realpath(rtrim((string) config('storage.path'), '/') . '/pdfs');
-$models = [];
+$files = DocumentArchive::files($documents);
+$names = [];
+
+foreach ($files as $name => $file) {
+    $names[$file['id']] = $name;
+}
 
 // Tableau recapitulatif : separateur ";" et BOM UTF-8 pour Excel. Pas de
 // caractere d'echappement (guillemets doubles, seule forme lue par Excel).
@@ -35,9 +44,8 @@ fputcsv($csv, [
     t('Date'), t('Prénom'), t('Nom'), t('Client'), t('Modèle'), t('Mineur'),
     t('Représentant légal 1'), t('Représentant légal 2'), t('Email'), t('Lieu'),
     t('Statut'), t('Fichier PDF'), t('Empreinte SHA-256'), t('Créé par'), t('Créé le'),
+    t('Fin de l\'autorisation'), t('À conserver jusqu\'au'), t('Consentement retiré le'), t('Gelé'),
 ], ';', '"', '');
-
-$pdfs = [];
 
 // Un texte saisi commencant par = + - @ serait execute comme une formule par
 // Excel : l'apostrophe le force en texte.
@@ -47,21 +55,7 @@ $localTime = static fn (?string $utc): string => $utc
     : '';
 
 foreach ($documents as $document) {
-    $model = $models[$document['model_id']] ??= ModelRepository::find((int) $document['model_id']);
-    $file = '';
-    $path = (string) ($document['pdf_path'] ?? '');
-
-    if ($path !== '' && $pdfDir !== false && is_file($path) && str_starts_with((string) realpath($path), $pdfDir . DIRECTORY_SEPARATOR) && $model !== null) {
-        // Nom date_client_nom_prenom, rendu unique si deux documents se ressemblent.
-        $base = substr(DocumentPresenter::downloadName($document, $model), 0, -4);
-        $file = $base . '.pdf';
-
-        for ($i = 2; isset($pdfs[$file]); $i++) {
-            $file = $base . '_' . $i . '.pdf';
-        }
-
-        $pdfs[$file] = $path;
-    }
+    $file = $names[(int) $document['id']] ?? '';
 
     fputcsv($csv, [
         format_date($document['date_autorisation']),
@@ -79,6 +73,10 @@ foreach ($documents as $document) {
         $document['pdf_sha256'] ?? '',
         $document['created_by_email'] ?? '',
         $localTime($document['created_at']),
+        $document['pdf_path'] ? format_date($document['authorization_end']) : '',
+        $document['pdf_path'] ? format_date($document['retention_until']) : '',
+        format_date($document['withdrawn_at']),
+        $document['hold_at'] ? t('Oui') : t('Non'),
     ], ';', '"', '');
 }
 
@@ -96,26 +94,7 @@ if (!class_exists(ZipArchive::class)) {
     exit;
 }
 
-$zipPath = rtrim((string) config('storage.path'), '/') . '/temp/export-' . bin2hex(random_bytes(6)) . '.zip';
-// Supprimee meme si le telechargement est interrompu.
-register_shutdown_function(static function () use ($zipPath): void {
-    @unlink($zipPath);
-});
-$zip = new ZipArchive();
-
-if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
-    throw new RuntimeException('Export : archive impossible a creer.');
-}
-
-$zip->addFromString($csvName, $table);
-
-foreach ($pdfs as $name => $path) {
-    $zip->addFile($path, 'PDF/' . $name);
-}
-
-if (!$zip->close()) {
-    throw new RuntimeException('Export : archive impossible a ecrire (espace disque ?).');
-}
+$zipPath = DocumentArchive::zip($files, [$csvName => $table], 'PDF/');
 
 header('Content-Type: application/zip');
 header('Content-Disposition: attachment; filename="belsign-export-' . $stamp . '.zip"');

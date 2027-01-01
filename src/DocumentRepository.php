@@ -29,12 +29,12 @@ final class DocumentRepository
                 model_id, client, nom, prenom, date_autorisation, lieu, domicile,
                 email, telephone, date_naissance, lieu_naissance, support_diffusion, mineur,
                 representant1_nom, representant1_prenom, representant2_nom, representant2_prenom,
-                pdf_path, created_by
+                duration_years, retention_years, source, link_id, offline_id, signed_at, proof, pdf_path, created_by
             ) VALUES (
                 :model_id, :client, :nom, :prenom, :date_autorisation, :lieu, :domicile,
                 :email, :telephone, :date_naissance, :lieu_naissance, :support_diffusion, :mineur,
                 :representant1_nom, :representant1_prenom, :representant2_nom, :representant2_prenom,
-                NULL, :created_by
+                :duration_years, :retention_years, :source, :link_id, :offline_id, :signed_at, :proof, NULL, :created_by
             )'
         );
         $stmt->execute([
@@ -55,6 +55,13 @@ final class DocumentRepository
             ':representant1_prenom' => $data['representant1_prenom'],
             ':representant2_nom' => $data['representant2_nom'],
             ':representant2_prenom' => $data['representant2_prenom'],
+            ':duration_years' => $data['duration_years'] ?? null,
+            ':retention_years' => $data['retention_years'] ?? null,
+            ':source' => $data['source'] ?? null,
+            ':link_id' => $data['link_id'] ?? null,
+            ':offline_id' => $data['offline_id'] ?? null,
+            ':signed_at' => $data['signed_at'] ?? null,
+            ':proof' => $data['proof'] ?? null,
             ':created_by' => $data['created_by'],
         ]);
 
@@ -68,6 +75,16 @@ final class DocumentRepository
         $row = $stmt->fetch();
 
         return $row ? self::hydrate($row) : null;
+    }
+
+    /** Document enregistre hors connexion, d'apres son identifiant unique (jamais deux fois le meme). */
+    public static function findOffline(string $offlineId): ?array
+    {
+        $stmt = Db::connection()->prepare('SELECT id FROM documents WHERE offline_id = ?');
+        $stmt->execute([$offlineId]);
+        $id = $stmt->fetchColumn();
+
+        return $id !== false ? self::find((int) $id) : null;
     }
 
     private static function hydrate(array $row): array
@@ -99,7 +116,7 @@ final class DocumentRepository
         $stmt = Db::connection()->prepare(
             'SELECT d.id, d.nom, d.prenom, d.date_autorisation, m.name AS model_name
              FROM documents d JOIN models m ON m.id = d.model_id
-             WHERE d.created_by = ? AND d.pdf_path IS NULL
+             WHERE d.created_by = ? AND d.pdf_path IS NULL AND d.source IS NULL
              ORDER BY d.created_at DESC LIMIT ' . $limit
         );
         $stmt->execute([$userId]);
@@ -113,6 +130,10 @@ final class DocumentRepository
      */
     public static function delete(array $document): void
     {
+        if (!empty($document['hold_at'])) {
+            throw new \RuntimeException('Document gele : suppression refusee.');
+        }
+
         $id = (int) $document['id'];
         $path = (string) ($document['pdf_path'] ?? '');
 
@@ -186,7 +207,8 @@ final class DocumentRepository
     {
         [$where, $params] = self::conditions($filters);
         $stmt = Db::connection()->prepare(
-            'SELECT d.*, m.name AS model_name, m.email_copy_signer, u.email AS created_by_email
+            'SELECT d.*, m.name AS model_name, m.email_copy_signer, u.email AS created_by_email, '
+            . Retention::endSql() . ' AS authorization_end, ' . Retention::deadlineSql() . ' AS retention_until
              FROM documents d
              JOIN models m ON m.id = d.model_id
              LEFT JOIN users u ON u.id = d.created_by' . $where
@@ -197,10 +219,30 @@ final class DocumentRepository
         return array_map([self::class, 'hydrate'], $stmt->fetchAll());
     }
 
+    /** Un document avec ses dates de conservation (voir search). */
+    public static function details(int $id): ?array
+    {
+        return self::search(['ids' => [$id]], 1)[0] ?? null;
+    }
+
+    /**
+     * Suivi de l'autorisation : colonnes autorisees uniquement.
+     *
+     * @param array<string,string|int|null> $values
+     */
+    public static function track(int $id, array $values): void
+    {
+        $values = array_intersect_key($values, array_flip(['authorized_until', 'withdrawn_at', 'hold_at', 'hold_reason', 'signed_at', 'checked_at', 'checked_by']));
+
+        foreach ($values as $column => $value) {
+            Db::connection()->prepare("UPDATE documents SET {$column} = ? WHERE id = ?")->execute([$value, $id]);
+        }
+    }
+
     public static function count(array $filters): int
     {
         [$where, $params] = self::conditions($filters);
-        $stmt = Db::connection()->prepare('SELECT COUNT(*) FROM documents d' . $where);
+        $stmt = Db::connection()->prepare('SELECT COUNT(*) FROM documents d JOIN models m ON m.id = d.model_id' . $where);
         $stmt->execute($params);
 
         return (int) $stmt->fetchColumn();
@@ -212,7 +254,20 @@ final class DocumentRepository
         $conditions = [];
         $params = [];
 
-        foreach (['client', 'nom', 'prenom'] as $field) {
+        // Selection precise (actions groupees) : identifiants entiers.
+        if (isset($filters['ids'])) {
+            $ids = array_map('intval', (array) $filters['ids']);
+            $conditions[] = 'd.id IN (' . ($ids !== [] ? implode(',', $ids) : '0') . ')';
+        }
+
+        // Le client est souvent ecrit en dur dans le texte : il est aussi
+        // cherche dans le nom du modele (« Client - Titre »).
+        if (!empty($filters['client'])) {
+            $conditions[] = '(instr(belsign_fold(d.client), :client) > 0 OR instr(belsign_fold(m.name), :client) > 0)';
+            $params[':client'] = Db::fold($filters['client']);
+        }
+
+        foreach (['nom', 'prenom'] as $field) {
             if (!empty($filters[$field])) {
                 // Sans tenir compte des accents ni des majuscules.
                 $conditions[] = "instr(belsign_fold(d.{$field}), :{$field}) > 0";

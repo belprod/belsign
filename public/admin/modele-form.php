@@ -9,6 +9,7 @@ use Belsign\FieldCatalog;
 use Belsign\ModelRepository;
 use Belsign\ModelTemplates;
 use Belsign\Nav;
+use Belsign\Retention;
 
 $user = Auth::requireRole('admin');
 
@@ -105,6 +106,8 @@ if ($model !== null) {
         'minor_enabled' => (int) $model['minor_enabled'],
         'email_copy_signer' => (int) $model['email_copy_signer'],
         'email_copy_user' => (int) $model['email_copy_user'],
+        'duration_years' => $model['duration_years'],
+        'retention_years' => $model['retention_years'],
         'active' => (int) $model['active'],
     ];
     $logoFromId = !empty($model['logo_path']) && is_file($model['logo_path']) ? (int) $model['id'] : 0;
@@ -120,6 +123,8 @@ if ($model !== null) {
         'minor_enabled' => (int) $source['minor_enabled'],
         'email_copy_signer' => (int) $source['email_copy_signer'],
         'email_copy_user' => (int) $source['email_copy_user'],
+        'duration_years' => $source['duration_years'],
+        'retention_years' => $source['retention_years'],
         'active' => 1,
     ];
     $logoFromId = 0;
@@ -135,6 +140,9 @@ if ($model !== null) {
         'minor_enabled' => $fromPdf ? 0 : 1,
         'email_copy_signer' => 1,
         'email_copy_user' => 0,
+        // Duree annoncee par le texte standard ; celle d'un PDF est lue a l'import.
+        'duration_years' => $fromPdf ? null : 5,
+        'retention_years' => null,
         'active' => 1,
     ];
     $logoFromId = 0;
@@ -162,6 +170,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $values['minor_enabled'] = isset($_POST['minor_enabled']) ? 1 : 0;
     $values['email_copy_signer'] = isset($_POST['email_copy_signer']) ? 1 : 0;
     $values['email_copy_user'] = isset($_POST['email_copy_user']) ? 1 : 0;
+
+    foreach (['duration_years' => Retention::MAX_DURATION, 'retention_years' => Retention::MAX_YEARS] as $key => $max) {
+        $given = trim((string) ($_POST[$key] ?? ''));
+        $values[$key] = $given !== '' ? Retention::validYears($given, $max) : null;
+
+        if ($given !== '' && $values[$key] === null) {
+            $errors[] = t('Durées : indiquez un nombre d\'années entier, entre 1 et {max}.', ['max' => $max]);
+        }
+    }
 
     if ($values['name'] === '') {
         $errors[] = t('Donnez un nom au modèle (en haut de la page).');
@@ -232,6 +249,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'minor_enabled' => $values['minor_enabled'],
             'email_copy_signer' => $values['email_copy_signer'],
             'email_copy_user' => $values['email_copy_user'],
+            'duration_years' => $values['duration_years'],
+            'retention_years' => $values['retention_years'],
             'active' => $values['active'],
         ];
 
@@ -449,6 +468,36 @@ $fieldGroups = FieldCatalog::groups();
                 </section>
 
                 <section class="side-card">
+                    <h2><?= e(t('Durée et conservation')) ?></h2>
+                    <label for="duration_years"><?= e(t('Durée de l\'autorisation')) ?></label>
+                    <div class="input-unit">
+                        <input type="number" id="duration_years" name="duration_years" min="1" max="<?= Retention::MAX_DURATION ?>" value="<?= e((string) $values['duration_years']) ?>">
+                        <span><?= e(t('ans')) ?></span>
+                    </div>
+                    <div class="side-warning" id="duration-hint" hidden>
+                        <span></span>
+                        <button type="button" class="link-button" id="duration-apply"><?= e(t('Utiliser cette durée')) ?></button>
+                    </div>
+                    <p class="muted side-hint" id="duration-empty" hidden><?= e(t('À renseigner d\'après le texte : sans elle, l\'échéance des documents ne peut pas être calculée.')) ?></p>
+
+                    <label for="retention_years"><?= e(t('Conservation ensuite')) ?></label>
+                    <div class="input-unit">
+                        <input type="number" id="retention_years" name="retention_years" min="1" max="<?= Retention::MAX_YEARS ?>" value="<?= e((string) $values['retention_years']) ?>" placeholder="<?= Retention::defaultYears() ?>">
+                        <span><?= e(t('ans')) ?></span>
+                    </div>
+                    <p class="muted side-hint"><?= e(t('Temps pendant lequel garder la preuve une fois l\'autorisation terminée. Vide : {n} ans, la valeur des réglages.', ['n' => Retention::defaultYears()])) ?></p>
+                    <div class="side-warning" id="retention-hint" hidden></div>
+
+                    <div id="privacy-missing" hidden>
+                        <p class="muted side-hint"><?= e(t('Le texte n\'explique pas à la personne ce que deviennent ses données (obligatoire : RGPD).')) ?></p>
+                        <button type="button" class="button button--secondary" id="privacy-insert"><?= e(t('Ajouter le paragraphe')) ?></button>
+                    </div>
+                    <?php if ($model !== null): ?>
+                        <p class="muted side-hint"><?= e(t('Les documents déjà signés gardent leurs durées.')) ?></p>
+                    <?php endif; ?>
+                </section>
+
+                <section class="side-card">
                     <h2><?= e(t('Logo')) ?></h2>
                     <input type="file" id="logo" name="logo" accept="image/png,image/jpeg,image/webp" hidden>
                     <div class="logo-actions">
@@ -511,6 +560,7 @@ $fieldGroups = FieldCatalog::groups();
                 'Zone de signature : {nom}', 'Modifications non enregistrées', 'Afficher ce paragraphe pour tout le monde',
                 'Réserver ce paragraphe aux mineurs', 'Rien pour l\'instant : insérez des champs dans le texte.',
                 'Alignement', 'Style du paragraphe', 'Retirer cette signature du document', 'Ajouter à l\'endroit du curseur', 'Remplacer', 'Choisir une image',
+                'Le texte annonce {n} ans.', 'Le texte annonce une conservation de {n} ans : corrigez-le ou changez la durée.',
                 'Case « la personne est mineure »', 'Email (pour recevoir une copie)',
                 'Lecture du PDF…', 'Choisir un PDF', 'Afficher le PDF d\'origine', 'Masquer le PDF d\'origine',
                 'Ce fichier n\'est pas un PDF lisible.', 'Ce PDF est protégé par un mot de passe : demandez une version non protégée.',
@@ -539,6 +589,12 @@ $fieldGroups = FieldCatalog::groups();
                 return out;
             }
             var MINOR_SECTION_HTML = <?= json_encode(ModelTemplates::minorSection(\Belsign\I18n::lang()), JSON_UNESCAPED_UNICODE) ?>;
+
+            var PRIVACY_HTML = <?= json_encode([
+                'fr' => ModelTemplates::privacyText(trim(explode(' - ', (string) $values['name'], 2)[0]), 'fr'),
+                'en' => ModelTemplates::privacyText(trim(explode(' - ', (string) $values['name'], 2)[0]), 'en'),
+            ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>;
+            var DEFAULT_RETENTION = <?= Retention::defaultYears() ?>;
 
             function findField(key) {
                 return FIELD_CATALOG.filter(function (f) { return f.key === key; })[0] || null;
@@ -798,6 +854,8 @@ $fieldGroups = FieldCatalog::groups();
 
                 if (minorsOn && (root.querySelector('.ql-condition-mineur') || minor.length)) {
                     item(t('Case « la personne est mineure »'), 'is-minor');
+                    // Toujours demandee pour un mineur (FieldCatalog::withBirthDate).
+                    if (keys.indexOf('date_naissance') === -1) { item(findField('date_naissance').label, 'is-minor'); }
                     minor.forEach(function (label) { item(label, 'is-minor'); });
                 }
 
@@ -817,12 +875,81 @@ $fieldGroups = FieldCatalog::groups();
                 });
             }
 
+            // ---------- Duree, conservation, donnees personnelles ----------
+
+            var durationInput = document.getElementById('duration_years');
+            var retentionInput = document.getElementById('retention_years');
+            var durationHint = document.getElementById('duration-hint');
+            var retentionHint = document.getElementById('retention-hint');
+
+            // Meme regle que Retention::detectYears().
+            function announcedDuration() {
+                var text = quill.getText().split(/Données personnelles|Personal data/i)[0];
+                var m = /(?:durée|period|term)[^.;]{0,40}?(\d{1,2})\s*\)?\s*(?:ans|années?|years?)\b/i.exec(text);
+                return m && parseInt(m[1], 10) > 0 ? parseInt(m[1], 10) : null;
+            }
+
+            function retentionYears() {
+                return parseInt(retentionInput.value, 10) || DEFAULT_RETENTION;
+            }
+
+            function refreshRetention() {
+                var announced = announcedDuration();
+                var differs = announced !== null && announced !== parseInt(durationInput.value, 10);
+                durationHint.hidden = !differs;
+                durationHint.querySelector('span').textContent = differs ? t('Le texte annonce {n} ans.', { n: announced }) : '';
+                document.getElementById('duration-empty').hidden = differs || durationInput.value !== '';
+
+                var text = quill.getText();
+                var kept = /(?:puis|and then for)\s+(\d{1,2})\s+(?:ans|years)/i.exec(text.split(/Données personnelles|Personal data/i).slice(1).join(' '));
+                var wrong = kept !== null && parseInt(kept[1], 10) !== retentionYears();
+                retentionHint.hidden = !wrong;
+                retentionHint.textContent = wrong ? t('Le texte annonce une conservation de {n} ans : corrigez-le ou changez la durée.', { n: kept[1] }) : '';
+                document.getElementById('privacy-missing').hidden =
+                    /données\s+(?:à\s+caractère\s+)?personnel|personal\s+data|RGPD|GDPR/i.test(text);
+            }
+
+            durationInput.addEventListener('input', refreshRetention);
+            retentionInput.addEventListener('input', refreshRetention);
+            document.getElementById('duration-apply').addEventListener('click', function () {
+                durationInput.value = announcedDuration();
+                refreshRetention();
+                markDirty();
+            });
+
+            // Avant « Fait a », sinon avant la premiere signature, sinon a la fin.
+            document.getElementById('privacy-insert').addEventListener('click', function () {
+                var Delta = Quill.import('delta');
+                var text = quill.getText();
+                var english = (text.match(/\b(?:the|and|of)\b/gi) || []).length > (text.match(/\b(?:le|la|de|et)\b/gi) || []).length;
+                var html = PRIVACY_HTML[english ? 'en' : 'fr']
+                    .replace('{annees}', retentionYears()).replace('{age}', 18 + retentionYears());
+                var delta = quill.clipboard.convert({ html: html });
+                var before = Array.prototype.filter.call(quill.root.children, function (el) {
+                    return !el.classList.contains('ql-condition-mineur')
+                        && (/^\s*(?:Fait\s+(?:à|le|en)|Signed\s+(?:at|in|on)|Done\s+(?:at|in))/i.test(el.textContent) || el.classList.contains('signature-slot'));
+                })[0];
+                var blot = before ? Quill.find(before) : null;
+
+                if (blot) {
+                    quill.updateContents(new Delta().retain(quill.getIndex(blot)).concat(delta).concat(new Delta().insert('\n')), 'user');
+                } else {
+                    quill.insertText(quill.getLength(), '\n', 'user');
+                    quill.updateContents(new Delta().retain(quill.getLength() - 1).concat(delta), 'user');
+                }
+
+                var added = Array.prototype.filter.call(quill.root.children, function (el) { return /^(?:Données personnelles|Personal data)$/.test(el.textContent.trim()); })[0];
+                if (added) { added.scrollIntoView({ block: 'center' }); }
+            });
+
             quill.on('text-change', function (delta, old, source) {
                 refreshSummary();
+                refreshRetention();
                 if (source === 'user') { markDirty(); }
             });
             applyMinorState();
             refreshSummary();
+            refreshRetention();
 
             // ---------- Logo (apercu en direct dans la page) ----------
 
@@ -974,6 +1101,8 @@ $fieldGroups = FieldCatalog::groups();
 
                             showReport(result.report);
                             refreshSummary();
+                            durationInput.value = announcedDuration() || '';
+                            refreshRetention();
                             markDirty();
                             toggleOriginal(true);
                             return lib.renderPages(source.pdf, original).catch(function () { toggleOriginal(false); });

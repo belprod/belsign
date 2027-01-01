@@ -33,6 +33,33 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
   - un administrateur ne peut ni rétrograder ni désactiver son propre compte.
 - **Protection CSRF** : chaque action qui modifie quelque chose exige un jeton propre à la session.
 
+### Signature sans compte
+
+- **Lien envoyé par email** :
+  - jeton aléatoire dont seule l'empreinte est stockée, valable 7 jours, pour un seul document, annulable ;
+  - code à 6 chiffres envoyé à la même adresse, valable 15 minutes, 5 essais par code et 5 envois par lien ;
+  - sans le code, ni les informations ni le PDF ne sont accessibles, et l'adresse affichée est en partie masquée.
+- **QR code de tournage** :
+  - valable le jour choisi, 500 documents au plus, arrêt possible à tout moment ;
+  - chaque personne ne voit que son propre document ;
+  - chaque signature est marquée *À vérifier* jusqu'au contrôle de l'équipe.
+- **Ce que cela prouve** : un code prouve l'accès à une adresse email, pas une identité. Le mode de signature est inscrit dans le PDF.
+
+### Signature hors connexion
+
+- Chaque document est chiffré dès la signature (AES-256-GCM, clé protégée par RSA 3072 bits). L'appareil n'a pas de quoi le relire : seul le serveur a la clé, conservée dans la base.
+- Le navigateur garde la page et le texte des modèles, sans aucune information sur les personnes.
+- À l'envoi, il faut être connecté. Le serveur contrôle à nouveau toutes les informations et refait le PDF à partir de son propre exemplaire du texte.
+- Un document envoyé deux fois n'est enregistré qu'une fois.
+- L'heure de signature est celle de l'appareil.
+
+### Sauvegardes chiffrées (facultatif)
+
+- Archive ZIP AES-256, noms de fichiers compris, avec un mot de passe généré par l'application.
+- La première archive est relue entièrement avant d'annoncer que le chiffrement est actif.
+- Si le chiffrement devient impossible, la sauvegarde échoue : elle n'est jamais faite en clair à la place.
+- Le mot de passe est dans `config/.env` : le chiffrement protège les copies, pas un serveur déjà piraté.
+
 ### Intégrité des documents signés
 
 - **Document figé à la validation** :
@@ -88,7 +115,7 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
 ## Ce qui reste à votre charge
 
 1. **HTTPS obligatoire** : activez le certificat SSL et indiquez une adresse en `https://` dans l'installeur.
-2. **Sauvegardes** : programmez `scripts/backup.php` et copiez régulièrement les archives **hors du serveur**. Elles contiennent des données personnelles : stockez-les chiffrées.
+2. **Sauvegardes** : programmez `scripts/backup.php` et copiez régulièrement les archives **hors du serveur**. Elles contiennent des données personnelles : activez le chiffrement dans **Réglages > Sauvegarde et mises à jour**, ou stockez-les sur un support chiffré.
 3. **Comptes** :
    - un compte par personne, jamais de compte partagé ;
    - désactivez les comptes des personnes qui partent ;
@@ -97,8 +124,8 @@ Belsign traite des données personnelles : identité, adresse, image, signature 
 5. **Vérification après installation** : `https://sign.domaine.fr/config/.env` et `https://sign.domaine.fr/storage/database.sqlite` doivent renvoyer une erreur.
 6. **RGPD** :
    - informez les personnes ; le message affiché avant chaque document sert à ça ;
-   - définissez une durée de conservation des documents ;
-   - tenez votre registre des traitements.
+   - vérifiez la durée de conservation dans les réglages et consultez la page *Conservation* au moins une fois par an ;
+   - tenez votre registre des traitements : un modèle est fourni dans le [guide RGPD](rgpd.md).
 
 ## Signaler une faille
 

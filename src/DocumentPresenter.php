@@ -37,17 +37,25 @@ final class DocumentPresenter
         $snapshot = DocumentRepository::snapshot((int) $document['id']);
 
         if ($snapshot === null) {
-            $snapshot = [
-                'name' => $model['name'],
-                'content' => $model['content'],
-                'logo_data' => self::logoDataUri($model),
-                'logo_width' => $model['logo_width'] ?? null,
-                'logo_align' => $model['logo_align'] ?? 'left',
-            ];
+            $snapshot = self::snapshotOf($model);
             DocumentRepository::saveSnapshot((int) $document['id'], $snapshot);
         }
 
         return array_merge($model, $snapshot);
+    }
+
+    /** Tout ce dont depend le document, hors saisie. */
+    public static function snapshotOf(array $model): array
+    {
+        return [
+            'name' => $model['name'],
+            'content' => $model['content'],
+            'logo_data' => self::logoDataUri($model),
+            'logo_width' => $model['logo_width'] ?? null,
+            'logo_align' => $model['logo_align'] ?? 'left',
+            'minor_enabled' => (int) ($model['minor_enabled'] ?? 1),
+            'ask_email' => (int) ($model['email_copy_signer'] ?? 0),
+        ];
     }
 
     private static function logoDataUri(array $model): string
@@ -71,7 +79,7 @@ final class DocumentPresenter
         return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
     }
 
-    private static function logoHtml(array $model): string
+    public static function logoHtml(array $model): string
     {
         $data = self::logoDataUri($model);
 
@@ -127,11 +135,31 @@ final class DocumentPresenter
         $options->set('isPhpEnabled', false);
 
         $dompdf = new Dompdf($options);
-        $dompdf->loadHtml(self::wrapForPdf($model['name'], self::render($document, $model)));
+        $dompdf->loadHtml(self::wrapForPdf($model['name'], self::render($document, $model) . self::proofHtml($document)));
         $dompdf->setPaper('a4');
         $dompdf->render();
 
         return $dompdf->output();
+    }
+
+    /** Circonstances d'une signature faite a distance ou hors connexion (bas du PDF). */
+    public static function proof(array $document): string
+    {
+        $at = !empty($document['signed_at']) ? ActivityLog::when((string) $document['signed_at']) : '';
+
+        return match ($document['source'] ?? null) {
+            'remote' => t('Signé à distance le {date}. Adresse {email} vérifiée par un code envoyé par email.', ['date' => $at, 'email' => (string) $document['proof']]),
+            'shoot' => t('Signé sur l\'appareil de la personne, via le QR code du tournage, le {date}.', ['date' => $at]),
+            'offline' => t('Signé hors connexion le {date}, puis transmis au serveur.', ['date' => $at]),
+            default => '',
+        };
+    }
+
+    private static function proofHtml(array $document): string
+    {
+        $proof = self::proof($document);
+
+        return $proof !== '' ? '<p class="proof">' . e($proof) . '</p>' : '';
     }
 
     /**
@@ -260,6 +288,7 @@ final class DocumentPresenter
             .doc-logo img { max-width: 100%; height: auto; }
             .signature-box { margin-top: 20px; }
             .signature-box img { max-width: 220px; max-height: 90px; }
+            .proof { margin-top: 24px; font-size: 9px; color: #666666; }
             .signature-placeholder { border: 1px solid #999999; padding: 20px; color: #999999; text-align: center; }
         ';
 

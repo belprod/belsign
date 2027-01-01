@@ -18,7 +18,7 @@ use PDO;
  */
 final class Migrator
 {
-    public const SCHEMA_VERSION = 3;
+    public const SCHEMA_VERSION = 4;
 
     /** Lance la migration si la base n'est pas a jour. Cout : une lecture des reglages (deja en cache). */
     public static function runIfNeeded(): void
@@ -30,10 +30,40 @@ final class Migrator
         self::run();
     }
 
-    /** @return list<string> Messages decrivant ce qui a ete modifie. */
+    /**
+     * Tout ou rien : interrompue (fichiers envoyes a moitie par FTP, coupure),
+     * la migration reprend du debut au chargement suivant.
+     *
+     * @return list<string> Messages decrivant ce qui a ete modifie.
+     */
     public static function run(): array
     {
         $db = Db::connection();
+
+        // L'installeur a deja ouvert sa transaction.
+        if ($db->inTransaction()) {
+            return self::apply($db);
+        }
+
+        // Verrou pris tout de suite : deux pages ouvertes en meme temps
+        // migrent l'une apres l'autre.
+        $db->exec('BEGIN IMMEDIATE');
+
+        try {
+            $log = self::apply($db);
+            $db->exec('COMMIT');
+        } catch (\Throwable $e) {
+            $db->exec('ROLLBACK');
+
+            throw $e;
+        }
+
+        return $log;
+    }
+
+    /** @return list<string> */
+    private static function apply(PDO $db): array
+    {
         $log = [];
 
         $db->exec((string) file_get_contents(__DIR__ . '/schema.sql'));
@@ -60,6 +90,20 @@ final class Migrator
             ['users', 'totp_secret', 'TEXT'],
             ['users', 'totp_enabled_at', 'TEXT'],
             ['users', 'totp_last_step', 'INTEGER'],
+            ['documents', 'duration_years', 'INTEGER'],
+            ['models', 'retention_years', 'INTEGER'],
+            ['documents', 'retention_years', 'INTEGER'],
+            ['documents', 'authorized_until', 'TEXT'],
+            ['documents', 'withdrawn_at', 'TEXT'],
+            ['documents', 'hold_at', 'TEXT'],
+            ['documents', 'hold_reason', 'TEXT'],
+            ['documents', 'source', 'TEXT'],
+            ['documents', 'link_id', 'INTEGER'],
+            ['documents', 'offline_id', 'TEXT'],
+            ['documents', 'signed_at', 'TEXT'],
+            ['documents', 'proof', 'TEXT'],
+            ['documents', 'checked_at', 'TEXT'],
+            ['documents', 'checked_by', 'INTEGER'],
         ];
 
         foreach ($columns as [$table, $column, $definition]) {
@@ -67,6 +111,10 @@ final class Migrator
                 $log[] = "Colonne {$table}.{$column} ajoutee.";
             }
         }
+
+        // Apres les colonnes : sur une base existante, schema.sql passe avant elles.
+        $db->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_documents_offline ON documents(offline_id)');
+        $db->exec('CREATE INDEX IF NOT EXISTS idx_documents_link ON documents(link_id)');
 
         // Options par modele. A leur creation, on reprend le comportement
         // d'avant : partie mineurs active si le texte en contient une,
@@ -79,6 +127,21 @@ final class Migrator
         if (self::ensureColumn($db, 'models', 'email_copy_signer', 'INTEGER NOT NULL DEFAULT 0')) {
             $db->exec("UPDATE models SET email_copy_signer = (content LIKE '%data-key=\"email\"%')");
             $log[] = 'Colonne models.email_copy_signer ajoutee.';
+        }
+
+        // Duree d'autorisation : reprise du texte de chaque modele quand il
+        // l'annonce clairement ; sinon l'administrateur la renseigne.
+        if (self::ensureColumn($db, 'models', 'duration_years', 'INTEGER')) {
+            foreach ($db->query('SELECT id, content FROM models')->fetchAll() as $model) {
+                $years = Retention::detectYears((string) $model['content']);
+
+                if ($years !== null) {
+                    $db->prepare('UPDATE models SET duration_years = ? WHERE id = ?')->execute([$years, $model['id']]);
+                    $db->prepare('UPDATE documents SET duration_years = ? WHERE model_id = ? AND duration_years IS NULL')->execute([$years, $model['id']]);
+                }
+            }
+
+            $log[] = 'Colonne models.duration_years ajoutee.';
         }
 
         // Documents valides avant l'apparition de validated_at.

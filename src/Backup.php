@@ -24,6 +24,97 @@ use ZipArchive;
 final class Backup
 {
     public const KEEP_CHOICES = [5, 10, 20, 30];
+    private const ENCRYPTED_SUFFIX = '-chiffree.zip';
+    /** Archive habituelle, dans l'archive chiffree. Les noms de fichiers, qui
+     *  contiennent ceux des personnes, sont ainsi chiffres eux aussi. */
+    private const INNER_NAME = 'sauvegarde.zip';
+
+    public static function canEncrypt(): bool
+    {
+        return class_exists(ZipArchive::class) && method_exists(ZipArchive::class, 'isEncryptionMethodSupported')
+            && ZipArchive::isEncryptionMethodSupported(ZipArchive::EM_AES_256);
+    }
+
+    public static function isEncrypted(): bool
+    {
+        return (string) config('backup.password', '') !== '';
+    }
+
+    /** Mot de passe facile a recopier : 24 caracteres sans ambiguite (environ 118 bits). */
+    public static function generatePassword(): string
+    {
+        $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $password = '';
+
+        for ($i = 0; $i < 24; $i++) {
+            $password .= ($i > 0 && $i % 6 === 0 ? '-' : '') . $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return $password;
+    }
+
+    /** @return list<string> sauvegardes lisibles sans mot de passe */
+    public static function unencrypted(): array
+    {
+        return array_values(array_filter(self::all(), static fn (string $path): bool => !str_ends_with($path, self::ENCRYPTED_SUFFIX)));
+    }
+
+    /** Relit entierement une sauvegarde chiffree : elle s'ouvre et son contenu est intact. */
+    public static function verify(string $path, string $password): bool
+    {
+        $zip = new ZipArchive();
+
+        if ($zip->open($path) !== true) {
+            return false;
+        }
+
+        $zip->setPassword($password);
+        $copy = Storage::root() . '/temp/verification-' . bin2hex(random_bytes(6)) . '.zip';
+
+        try {
+            $in = $zip->getStream(self::INNER_NAME);
+            $expected = $zip->statName(self::INNER_NAME);
+
+            if ($in === false || $expected === false || @file_put_contents($copy, $in) !== $expected['size']) {
+                return false;
+            }
+
+            $inner = new ZipArchive();
+            $ok = $inner->open($copy, ZipArchive::CHECKCONS) === true && $inner->locateName('database.sqlite') !== false;
+
+            if ($ok) {
+                $inner->close();
+            }
+
+            return $ok;
+        } finally {
+            $zip->close();
+            @unlink($copy);
+        }
+    }
+
+    /** Archive chiffree contenant $plain. */
+    private static function encrypt(string $plain, string $target, string $password): bool
+    {
+        $zip = new ZipArchive();
+        $ok = $zip->open($target, ZipArchive::CREATE | ZipArchive::OVERWRITE) === true
+            && $zip->addFile($plain, self::INNER_NAME)
+            // Deja compressee.
+            && $zip->setCompressionName(self::INNER_NAME, ZipArchive::CM_STORE)
+            && $zip->setEncryptionName(self::INNER_NAME, ZipArchive::EM_AES_256, $password);
+        $ok = @$zip->close() && $ok;
+        $check = new ZipArchive();
+
+        // Jamais d'archive en clair qui passerait pour chiffree.
+        if (!$ok || $check->open($target) !== true) {
+            return false;
+        }
+
+        $ok = ($check->statName(self::INNER_NAME)['encryption_method'] ?? 0) === ZipArchive::EM_AES_256;
+        $check->close();
+
+        return $ok;
+    }
 
     /** Nombre de sauvegardes conservees (Reglages > Sauvegarde). */
     public static function keep(): int
@@ -49,6 +140,13 @@ final class Backup
     public static function create(?int $keep = null): array
     {
         $keep ??= self::keep();
+        $password = (string) config('backup.password', '');
+
+        if ($password !== '' && !self::canEncrypt()) {
+            // Mieux vaut une erreur visible qu'une sauvegarde en clair inattendue.
+            throw new RuntimeException(t('Les sauvegardes doivent être chiffrées, mais cet hébergement ne le permet plus (extension zip).'));
+        }
+
         $storage = Storage::root();
         $backupDir = $storage . '/backups';
         $tempDir = $storage . '/temp';
@@ -97,12 +195,24 @@ final class Backup
                 $ok = $ok && @$zip->close();
                 $check = new ZipArchive();
 
-                if (!$ok || $check->open($partial) !== true || $check->numFiles !== count($files) || !rename($partial, $archive)) {
+                $ok = $ok && $check->open($partial) === true && $check->numFiles === count($files);
+
+                if ($ok) {
+                    $check->close();
+                }
+
+                if ($ok && $password !== '') {
+                    $archive = $backupDir . '/belsign-' . $stamp . self::ENCRYPTED_SUFFIX;
+                    $plain = $partial;
+                    $partial = $tempDir . '/sauvegarde-' . bin2hex(random_bytes(6)) . '.zip';
+                    $ok = self::encrypt($plain, $partial, $password);
+                    @unlink($plain);
+                }
+
+                if (!$ok || !rename($partial, $archive)) {
                     @unlink($partial);
                     throw new RuntimeException(t('La sauvegarde n\'a pas pu être écrite (espace disque ou droits d\'écriture).'));
                 }
-
-                $check->close();
             } else {
                 // Repli si l'extension zip est absente de l'hebergement.
                 $tar = $backupDir . '/belsign-' . $stamp . '.tar';

@@ -25,7 +25,19 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../src/bootstrap.php';
 
 use Belsign\Backup;
+use Belsign\RetentionReminder;
+use Belsign\Settings;
+use Belsign\SigningLinks;
 
 $backup = Backup::create(getenv('BACKUP_KEEP') ? max(1, (int) getenv('BACKUP_KEEP')) : null);
 
 printf("Sauvegarde creee : %s (%d fichiers, %.1f Mo)\n", $backup['path'], $backup['files'], filesize($backup['path']) / 1048576);
+
+// Autres taches quotidiennes : la sauvegarde, deja faite, n'en depend pas.
+Settings::set('cron_last_run', (string) time());
+SigningLinks::purge();
+$reminders = RetentionReminder::sendIfDue();
+
+if ($reminders > 0) {
+    printf("Rappel de conservation envoye a %d administrateur(s)\n", $reminders);
+}

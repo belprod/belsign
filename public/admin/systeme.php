@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 use Belsign\Auth;
 use Belsign\Backup;
 use Belsign\Branding;
+use Belsign\EnvFile;
 use Belsign\I18n;
 use Belsign\Nav;
 use Belsign\Settings;
@@ -40,6 +41,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($action === 'keep' && in_array((int) ($_POST['keep'] ?? 0), Backup::KEEP_CHOICES, true)) {
         Settings::set('backup_keep', (string) (int) $_POST['keep']);
         $notice = t('Réglage enregistré. Il s\'appliquera à la prochaine sauvegarde.');
+    } elseif ($action === 'encrypt' && !Backup::isEncrypted() && Backup::canEncrypt()) {
+        $password = (string) ($_SESSION['backup_password'] ?? '');
+
+        if ($password === '' || ($_POST['noted'] ?? '') !== '1') {
+            $_SESSION['backup_password'] = $password !== '' ? $password : Backup::generatePassword();
+
+            if (isset($_POST['confirm'])) {
+                $errors[] = t('Confirmez que vous avez noté le mot de passe.');
+            }
+        } else {
+            try {
+                // Essai complet avant d'annoncer que tout est protege.
+                $belsignConfig['backup']['password'] = $password;
+                $backup = Backup::create();
+
+                if (!Backup::verify($backup['path'], $password)) {
+                    @unlink($backup['path']);
+                    throw new RuntimeException('Sauvegarde chiffree illisible.');
+                }
+
+                EnvFile::set('BACKUP_PASSWORD', $password);
+                unset($_SESSION['backup_password']);
+                $_SESSION['flash_system'] = t('Sauvegardes chiffrées activées. Une première sauvegarde a été faite et relue avec succès.');
+                header('Location: /admin/systeme.php#chiffrement');
+                exit;
+            } catch (Throwable $e) {
+                $belsignConfig['backup']['password'] = '';
+                error_log('Chiffrement des sauvegardes : ' . $e->getMessage());
+                $errors[] = t('Le chiffrement n\'a pas pu être activé. Vérifiez l\'espace disque et les droits d\'écriture sur config/.env et storage/. Rien n\'a changé.');
+            }
+        }
+    } elseif ($action === 'encrypt-cancel') {
+        unset($_SESSION['backup_password']);
+    } elseif ($action === 'decrypt' && Backup::isEncrypted()) {
+        try {
+            EnvFile::set('BACKUP_PASSWORD', null);
+            $_SESSION['flash_system'] = t('Les prochaines sauvegardes ne seront plus chiffrées. Gardez le mot de passe pour lire celles déjà faites.');
+            header('Location: /admin/systeme.php#chiffrement');
+            exit;
+        } catch (Throwable $e) {
+            error_log('Chiffrement des sauvegardes : ' . $e->getMessage());
+            $errors[] = t('Le réglage n\'a pas pu être modifié : vérifiez les droits d\'écriture sur config/.env.');
+        }
+    } elseif ($action === 'delete-plain' && Backup::isEncrypted()) {
+        $deleted = count(array_filter(array_map('unlink', Backup::unencrypted())));
+        $notice = t('Sauvegardes non chiffrées supprimées : {n}.', ['n' => $deleted]);
     } elseif ($action === 'check') {
         Updater::latest(true);
         header('Location: /admin/systeme.php');
@@ -57,6 +104,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+$notice ??= $_SESSION['flash_system'] ?? null;
+unset($_SESSION['flash_system']);
+$proposed = !Backup::isEncrypted() ? ($_SESSION['backup_password'] ?? null) : null;
+$plain = Backup::isEncrypted() ? Backup::unencrypted() : [];
 $updated = $_SESSION['flash_update'] ?? null;
 unset($_SESSION['flash_update']);
 $latest = Updater::latest();
@@ -162,9 +213,62 @@ $size = static fn (float $bytes): string => $bytes >= 1073741824 ? round($bytes 
                 </form>
                 <p class="muted"><?= e(t('Chaque sauvegarde contient tous les PDF. Au-delà de ce nombre, les plus anciennes sont supprimées du serveur.')) ?></p>
             </section>
+
+            <section class="card settings-section" id="chiffrement">
+                <h2><?= e(t('Sauvegardes chiffrées')) ?> <span class="dash-tag<?= Backup::isEncrypted() ? ' dash-tag--ok' : '' ?>"><?= e(Backup::isEncrypted() ? t('Activé') : t('Désactivé')) ?></span></h2>
+                <p class="muted"><?= e(t('Protège les sauvegardes par un mot de passe : une copie perdue ou volée reste illisible.')) ?></p>
+
+                <?php if (Backup::isEncrypted()): ?>
+                    <?php if (!Backup::canEncrypt()): ?><div class="error"><?= e(t('Les sauvegardes doivent être chiffrées, mais cet hébergement ne le permet plus (extension zip).')) ?></div><?php endif; ?>
+                    <details class="fold">
+                        <summary><?= e(t('Afficher le mot de passe')) ?></summary>
+                        <p><code class="secret"><?= e((string) config('backup.password')) ?></code></p>
+                        <p class="muted"><?= e(t('Pour ouvrir une sauvegarde : 7-Zip sur Windows, Keka sur Mac.')) ?></p>
+                    </details>
+                    <?php if ($plain !== []): ?>
+                        <form method="post" class="notice" data-ask="<?= e(t('Supprimer définitivement les anciennes sauvegardes non chiffrées du serveur ?')) ?>">
+                            <?= Auth::csrfField() ?>
+                            <input type="hidden" name="action" value="delete-plain">
+                            <p><?= e(t('Anciennes sauvegardes encore non chiffrées sur le serveur : {n}.', ['n' => count($plain)])) ?></p>
+                            <button type="submit" class="button button--secondary"><?= e(t('Les supprimer')) ?></button>
+                        </form>
+                    <?php endif; ?>
+                    <form method="post" data-ask="<?= e(t('Désactiver le chiffrement ? Les prochaines sauvegardes seront lisibles par toute personne qui les obtient.')) ?>">
+                        <?= Auth::csrfField() ?>
+                        <input type="hidden" name="action" value="decrypt">
+                        <button type="submit" class="button--secondary"><?= e(t('Désactiver')) ?></button>
+                    </form>
+                <?php elseif (!Backup::canEncrypt()): ?>
+                    <p class="muted"><?= e(t('Votre hébergement ne permet pas de chiffrer les sauvegardes (extension zip absente ou trop ancienne).')) ?></p>
+                <?php elseif ($proposed !== null): ?>
+                    <p><?= e(t('Voici le mot de passe de vos sauvegardes. Notez-le maintenant dans votre gestionnaire de mots de passe :')) ?></p>
+                    <p><code class="secret" id="backup-password"><?= e($proposed) ?></code></p>
+                    <div class="error"><?= e(t('S\'il est perdu, les sauvegardes sont définitivement illisibles.')) ?></div>
+                    <form method="post">
+                        <?= Auth::csrfField() ?>
+                        <input type="hidden" name="action" value="encrypt">
+                        <input type="hidden" name="confirm" value="1">
+                        <div class="checkbox-field">
+                            <input type="checkbox" id="noted" name="noted" value="1" required>
+                            <label for="noted"><?= e(t('J\'ai noté ce mot de passe en lieu sûr')) ?></label>
+                        </div>
+                        <button type="submit"><?= e(t('Activer le chiffrement')) ?></button>
+                    </form>
+                    <form method="post"><?= Auth::csrfField() ?><input type="hidden" name="action" value="encrypt-cancel"><button type="submit" class="link-button"><?= e(t('Annuler')) ?></button></form>
+                <?php else: ?>
+                    <form method="post">
+                        <?= Auth::csrfField() ?>
+                        <input type="hidden" name="action" value="encrypt">
+                        <button type="submit" class="button--secondary"><?= e(t('Chiffrer les sauvegardes')) ?></button>
+                    </form>
+                <?php endif; ?>
+            </section>
         </div>
     </div>
     <script nonce="<?= e(csp_nonce()) ?>">
+        document.querySelectorAll('form[data-ask]').forEach(function (form) {
+            form.addEventListener('submit', function (e) { if (!window.confirm(form.getAttribute('data-ask'))) { e.preventDefault(); } });
+        });
         document.querySelectorAll('form[data-confirm]').forEach(function (form) {
             form.addEventListener('submit', function (e) {
                 if (!window.confirm(form.getAttribute('data-confirm'))) { e.preventDefault(); return; }

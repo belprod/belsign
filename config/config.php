@@ -70,6 +70,10 @@ return [
         'login_max_attempts' => (int) ($env['LOGIN_MAX_ATTEMPTS'] ?? 5),
         'login_lockout_minutes' => (int) ($env['LOGIN_LOCKOUT_MINUTES'] ?? 5),
     ],
+    'backup' => [
+        // Mot de passe des sauvegardes chiffrees (vide : non chiffrees).
+        'password' => $env['BACKUP_PASSWORD'] ?? '',
+    ],
     'mail' => [
         // smtp (SMTP_HOST renseigne), mail (fonction mail() de PHP) ou
         // log (developpement : emails ecrits dans storage/logs/mail.log).

@@ -14,6 +14,8 @@ Il vous faut :
 
 L'application doit occuper **toute une adresse** : un sous-domaine comme `sign.domaine.fr`, ou un domaine entier. Elle ne fonctionne pas dans un sous-dossier comme `domaine.fr/sign`.
 
+La signature hors connexion demande en plus une adresse en `https://` et l'extension PHP `openssl`, présente presque partout.
+
 Pas besoin de créer de base de données : l'application utilise SQLite, un simple fichier créé automatiquement.
 
 ## 1. Créer le sous-domaine et le certificat SSL
@@ -79,6 +81,8 @@ Ces réglages se modifient plus tard dans `config/.env`, à éditer par FTP.
 
 L'aide intégrée, accessible depuis le menu **Aide**, détaille l'utilisation au quotidien.
 
+Avant d'utiliser Belsign avec de vraies personnes, lisez aussi le [guide RGPD](rgpd.md) : durées de conservation, registre, contrat avec vos clients.
+
 ## Mettre à jour l'application
 
 **En un clic (recommandé)** : **Réglages** > *Sauvegarde et mises à jour*. Quand une nouvelle version est disponible, *Mettre à jour maintenant* :
@@ -118,15 +122,21 @@ Chez OVH, la tâche planifiée pointe directement sur le fichier `belsign/script
 
 Chaque exécution crée une archive datée dans `storage/backups/` et conserve les 30 plus récentes (nombre réglable dans **Réglages > Sauvegarde et mises à jour**). La base y est copiée de façon cohérente, même si quelqu'un signe au même moment.
 
+Cette tâche envoie aussi le rappel de conservation, s'il est activé dans les réglages, et efface les liens de signature terminés depuis plus de 30 jours.
+
+**Chiffrer les sauvegardes (facultatif).** **Réglages > Sauvegarde et mises à jour > Chiffrer les sauvegardes** affiche un mot de passe. **Notez-le hors du serveur avant de continuer** : s'il est perdu, les sauvegardes chiffrées sont définitivement illisibles. Il est enregistré dans `config/.env` (`BACKUP_PASSWORD`). L'extension PHP `zip` est nécessaire.
+
 **Téléchargez régulièrement `storage/backups/` sur un autre support**, au moins une fois par semaine : une sauvegarde restée sur le serveur ne protège pas d'une panne du serveur.
 
 **Sans tâche planifiée** : **Réglages** > *Sauvegarde et mises à jour* > *Télécharger une sauvegarde* crée et télécharge une archive complète en un clic.
 
 ## Restaurer une sauvegarde
 
-1. Décompressez l'archive. Elle contient `database.sqlite`, `pdfs/` et `uploads/`.
+1. Décompressez l'archive. Elle contient `database.sqlite`, `pdfs/` et `uploads/`. Si son nom finit par `-chiffree.zip`, ouvrez-la avec 7-Zip (Windows) ou Keka (Mac) et le mot de passe des sauvegardes, puis décompressez `sauvegarde.zip`, qui se trouve à l'intérieur.
 2. Par FTP, remplacez sur le serveur `storage/database.sqlite`, `storage/pdfs/` et `storage/uploads/` par ces éléments. Ne supprimez pas les fichiers `.htaccess` de `storage/`.
 3. Ouvrez l'application. Si la sauvegarde est plus ancienne que la version installée, la base est mise à jour automatiquement.
+
+Si un appareil garde des documents signés hors connexion, envoyez-les **avant** de restaurer : une base plus ancienne que la préparation de l'appareil ne pourrait pas les lire.
 
 Faites un essai de restauration une première fois, sur une installation de test, pour vérifier que vos sauvegardes sont exploitables.
 

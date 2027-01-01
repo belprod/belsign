@@ -8,6 +8,7 @@ use Belsign\Auth;
 use Belsign\DocumentPresenter;
 use Belsign\DocumentRepository;
 use Belsign\ModelRepository;
+use Belsign\Retention;
 
 $user = Auth::requireLogin();
 
@@ -22,6 +23,15 @@ if ($document === null) {
 if ((int) $document['created_by'] !== $user['id'] && $user['role'] !== 'admin') {
     http_response_code(403);
     echo e(t('Accès refusé.'));
+    exit;
+}
+
+// Archivage : passe le temps de la production, seuls les administrateurs
+// consultent les documents signes.
+if ($user['role'] !== 'admin' && !empty($document['validated_at'])
+    && strtotime($document['validated_at'] . ' UTC') < time() - Retention::USER_ACCESS_DAYS * 86400) {
+    http_response_code(403);
+    echo e(t('Ce document est archivé : demandez-le à un administrateur.'));
     exit;
 }
 

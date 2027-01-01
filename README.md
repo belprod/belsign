@@ -41,10 +41,13 @@ Belsign remplace les formulaires papier d'autorisation de droit à l'image, sur 
 |---|---|
 | ✍️ **Signature manuscrite** | Au doigt, au stylet ou à la souris, pensée pour la tablette et le téléphone. |
 | 👨‍👩‍👧 **Personnes mineures** | Une case suffit : les représentants légaux sont demandés et signent à leur tour. |
+| 🔗 **À distance ou par QR code** | Un lien envoyé par email, ou un QR code que chacun scanne sur le tournage. |
+| 📶 **Hors connexion** | Un appareil préparé à l'avance fait signer sans réseau et envoie les documents ensuite. |
 | 📄 **PDF classés par date** | Nommés `AAAA-MM-JJ_Client_Nom_Prénom.pdf` ; figés à la signature, avec empreinte SHA-256. |
 | ✉️ **Copie par email** | À la personne qui signe, à l'utilisateur qui fait remplir la fiche, ou aux deux. |
 | 📝 **Éditeur de modèles** | On part d'un texte de consentement standard ; champs et signatures s'insèrent en un clic. |
 | 📊 **Tableau de bord** | Documents signés par mois et par client, documents à finaliser, historique avec recherche. |
+| 🗂️ **Conservation et RGPD** | Durée réglable par client, documents arrivés à échéance signalés, rien de supprimé sans votre accord. [Guide](docs/rgpd.md). |
 | 🎨 **Personnalisation** | Nom, logo, icône d'onglet et couleur d'accent. |
 | 👥 **Équipe illimitée** | Rôles administrateur et utilisateur, sans limite de comptes ni de documents. |
 

@@ -16,8 +16,14 @@ final class Nav
      * mains de la personne qui signe, aucun lien vers l'historique, les
      * modeles ou le compte.
      */
-    public static function signing(): string
+    public static function signing(bool $quit = true): string
     {
+        // Appareil de la personne (lien, QR code) : rien a quitter.
+        if (!$quit) {
+            return '<header class="nav nav--signing"><div class="nav-inner"><span class="nav-brand">' . Branding::navBrand() . '</span>'
+                . '<div class="nav-signing">' . Layout::langSwitch() . '</div></div></header>';
+        }
+
         return '<header class="nav nav--signing"><div class="nav-inner"><span class="nav-brand">' . Branding::navBrand() . '</span>'
             . '<div class="nav-signing">' . Layout::langSwitch()
             . '<a class="nav-link" id="leave-signing" href="/app/choix-modele.php" data-confirm="'

@@ -2,6 +2,39 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.3.0] — 2027-01-01
+
+### Nouveautés
+
+- **Signature à distance** : un lien personnel envoyé par email, valable 7 jours et une seule fois, ouvert avec un code envoyé à la même adresse.
+- **QR code de tournage** : chacun scanne et signe sur son téléphone. Les signatures arrivent à l'écran et l'équipe vérifie chaque personne. Le QR code s'arrête le soir même.
+- **Signature hors connexion** : un appareil préparé à l'avance fait signer sans réseau. Les documents y sont chiffrés, puis envoyés au retour du réseau.
+- **Sauvegardes chiffrées**, au choix : archive protégée par un mot de passe (AES-256), noms de fichiers compris.
+- **Rappel de conservation par email**, au choix : une fois par mois au plus, sans aucun nom.
+- **Actions groupées dans l'historique** : cochez des documents, ou tous ceux trouvés par la recherche, puis téléchargez-les, envoyez-les par email à une adresse précise ou supprimez-les. Un écran de confirmation montre la liste avant toute suppression ou tout envoi.
+- **Durée de conservation** : choisie à l'installation (5 ans par défaut), modifiable dans les réglages et propre à un modèle si besoin.
+- **Page Conservation** : documents arrivés à échéance, commencés et jamais signés, bientôt à échéance ou gelés. Rien n'est supprimé automatiquement.
+- **Fiche d'un document** : date de fin, retrait du consentement, nouvelle date de fin, gel en cas de litige.
+- **Journal** des suppressions, envois, retraits et gels.
+- **Information des personnes** : paragraphe « Données personnelles » dans le texte standard, à ajouter en un clic aux modèles existants. Ceux-ci ne changent pas sans votre accord.
+- **Guide RGPD** : règles de conservation, modèle de fiche pour le registre et de clause pour le contrat client (`docs/rgpd.md`).
+
+### Modifié
+
+- Le PDF d'un document signé à distance, par QR code ou hors connexion l'indique en bas de page.
+- La date de naissance est toujours demandée pour une personne mineure : elle sert à calculer la durée de conservation.
+- 30 jours après la signature, seuls les administrateurs peuvent ouvrir un document.
+- Export : fin de l'autorisation, date de conservation, retrait et gel ajoutés au tableau.
+- La recherche par client trouve aussi le client indiqué dans le nom du modèle.
+
+### Corrigé
+
+- Mise à jour interrompue, par exemple pendant un envoi par FTP : la base est remise dans son état précédent et la mise à jour reprend au chargement suivant.
+
+### À faire après la mise à jour
+
+- Ouvrez **Historique > Conservation** : les modèles dont la durée d'autorisation n'a pas été reconnue y sont listés.
+
 ## [1.2.0] — 2027-01-01
 
 ### Nouveautés

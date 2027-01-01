@@ -54,7 +54,7 @@ final class Mailer
     }
 
     /**
-     * @param array<string,string> $attachments nom du fichier => contenu PDF
+     * @param array<string,string> $attachments nom du fichier => contenu (PDF ou ZIP)
      */
     public static function send(string $toEmail, string $subject, string $body, array $attachments = [], string $recipientName = ''): bool
     {
@@ -103,12 +103,13 @@ final class Mailer
             $mail->Body = $body;
 
             foreach ($attachments as $filename => $content) {
-                $mail->addStringAttachment($content, $filename, 'base64', 'application/pdf');
+                $mail->addStringAttachment($content, $filename, 'base64', str_ends_with($filename, '.zip') ? 'application/zip' : 'application/pdf');
             }
 
             return $mail->send();
         } catch (PHPMailerException $e) {
-            error_log('Mailer: envoi echoue vers ' . $toEmail . ' - ' . $e->getMessage());
+            // Adresse masquee : le journal technique ne garde pas de donnees personnelles.
+            error_log('Mailer: envoi echoue vers ***' . strrchr($toEmail, '@') . ' - ' . str_replace($toEmail, '***', $e->getMessage()));
 
             return false;
         }

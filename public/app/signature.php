@@ -6,9 +6,10 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\Auth;
 use Belsign\Nav;
+use Belsign\DocumentForm;
 use Belsign\DocumentPresenter;
 use Belsign\DocumentRepository;
-use Belsign\FieldCatalog;
+use Belsign\DocumentSigner;
 use Belsign\Layout;
 use Belsign\ModelRepository;
 use Belsign\SignatureRepository;
@@ -44,26 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!Auth::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors['_csrf'] = t('Votre session a expiré, veuillez réessayer.');
     } else {
-        $signatures = [];
-
-        foreach ($labels as $key => $label) {
-            $dataUri = (string) ($_POST['signature_' . $key] ?? '');
-            $drawn = ($_POST['drawn_' . $key] ?? '') === '1';
-
-            if (!$drawn || !str_starts_with($dataUri, 'data:image/png;base64,')) {
-                $errors[$key] = t('Signature manquante.');
-                continue;
-            }
-
-            $png = SignatureRepository::cleanPng($dataUri);
-
-            if ($png === null) {
-                $errors[$key] = t('Signature illisible, recommencez.');
-                continue;
-            }
-
-            $signatures[$key] = $png;
-        }
+        [$signatures, $errors] = DocumentSigner::read($labels, $_POST);
 
         if ($errors === []) {
             SignatureRepository::replaceForDocument($documentId, $signatures);
@@ -105,17 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
         <form method="post" id="signature-form" <?= Layout::sessionGuard() ?>>
             <?= Auth::csrfField() ?>
-            <?php foreach ($labels as $key => $label): ?>
-                <?php $name = FieldCatalog::signatureLabel((string) $key, $label); ?>
-                <div class="signature-pad">
-                    <span class="signature-pad__label" id="label_<?= e($key) ?>"><?= e($name) ?></span>
-                    <canvas class="signature-canvas" width="1200" height="600" role="img" aria-labelledby="label_<?= e($key) ?>"></canvas>
-                    <div class="error" role="alert"<?= isset($errors[$key]) ? '' : ' hidden' ?>><?= e($errors[$key] ?? t('Signature manquante.')) ?></div>
-                    <button type="button" class="signature-clear" aria-label="<?= e(t('Effacer') . ' : ' . $name) ?>"><?= e(t('Effacer')) ?></button>
-                    <input type="hidden" name="signature_<?= e($key) ?>" data-image>
-                    <input type="hidden" name="drawn_<?= e($key) ?>" data-drawn value="">
-                </div>
-            <?php endforeach; ?>
+            <?= DocumentForm::pads($labels, $errors) ?>
             <button type="submit"><?= e($labels === [] ? t('Continuer') : t('Valider les signatures')) ?></button>
         </form>
         <?= Layout::script('signature') ?>

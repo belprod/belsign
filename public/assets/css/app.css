@@ -124,6 +124,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="date"],
+input[type="number"],
 textarea,
 select {
     width: 100%;
@@ -2554,8 +2555,337 @@ button.link-button--danger {
 }
 
 @media (min-width: 1200px) {
-    .table-cards td.table-cards__actions:has(form + form) {
+    .table-cards td.table-cards__actions:has(form) {
         white-space: normal;
         min-width: 9.5rem;
+    }
+}
+
+/* ===================== Selection, conservation, fiche document ===================== */
+
+.button--danger {
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+    color: #ffffff;
+}
+
+.button--danger:hover {
+    background: #9f1a20;
+}
+
+.update-notice--warn,
+.notice {
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.notice {
+    margin-bottom: 1rem;
+    padding: 0.8rem 1.1rem;
+    border-radius: var(--radius);
+}
+
+.notice ul {
+    margin: 0.35rem 0 0;
+    padding-left: 1.2rem;
+}
+
+.notice a {
+    color: inherit;
+}
+
+.list-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.select-page {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.select-page[hidden] {
+    display: none;
+}
+
+.select-page input,
+input[name="ids[]"] {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    margin: 0 0.4rem 0 0;
+    vertical-align: -4px;
+    accent-color: var(--color-primary);
+}
+
+.table-cards td.table-cards__title {
+    justify-content: flex-start;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.selection-bar {
+    position: sticky;
+    bottom: 0.75rem;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 1rem;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-md);
+}
+
+/* Cartes empilees hors d'un formulaire (fiche, conservation). */
+.stack > .settings-section {
+    margin-bottom: 1rem;
+}
+
+.stack .muted a {
+    color: var(--color-fg);
+}
+
+.stack .dash-list li > div {
+    flex: 1;
+    min-width: 0;
+}
+
+.stack .settings-section form input[type="text"] {
+    margin-bottom: 1rem;
+}
+
+.selection-bar[hidden] {
+    display: none;
+}
+
+.selection-bar__count {
+    font-weight: 600;
+}
+
+.selection-bar__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.selection-bar__actions .button {
+    width: auto;
+    margin: 0;
+    padding: 0.55rem 0.9rem;
+    font-size: 0.875rem;
+}
+
+.selection-list {
+    max-height: 22rem;
+    margin: 0 0 1rem;
+    padding: 0.35rem 1.1rem;
+    overflow-y: auto;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+
+.form-actions > * {
+    width: auto;
+    margin: 0;
+}
+
+.facts {
+    margin: 0;
+}
+
+.facts > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.1rem 1rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.facts > div:last-child {
+    border-bottom: none;
+}
+
+.facts dt {
+    flex: 0 0 12rem;
+    color: var(--color-muted);
+}
+
+.facts dd {
+    flex: 1 1 14rem;
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.fold {
+    border-top: 1px solid var(--color-border);
+    padding: 0.75rem 0;
+}
+
+.fold summary {
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.fold form {
+    margin-top: 0.9rem;
+}
+
+.input-unit {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+.input-unit input,
+.input-years {
+    max-width: 7rem;
+}
+
+.input-unit input {
+    margin: 0;
+}
+
+.side-card .side-warning {
+    margin: 0 0 0.75rem;
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+    .select-page,
+    .fold summary {
+        min-height: 44px;
+        align-items: center;
+    }
+
+    input[name="ids[]"],
+    .select-page input {
+        width: 24px;
+        height: 24px;
+    }
+
+    .selection-bar__actions {
+        width: 100%;
+        margin-left: 0;
+    }
+
+    .selection-bar__actions .button {
+        flex: 1 1 auto;
+        min-height: 44px;
+    }
+}
+
+/* ===================== Autres facons de signer ===================== */
+
+.sign-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+}
+
+.sign-modes .button,
+.button--small {
+    width: auto;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.875rem;
+}
+
+.dash-tag--ok {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+button.model-card {
+    width: 100%;
+    min-height: 0;
+    color: var(--color-fg);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.model-card:hover {
+    background: var(--color-bg);
+}
+
+.field-error {
+    color: var(--color-danger);
+    font-size: 0.875rem;
+}
+
+.signed-name {
+    font-size: 1.5rem;
+    font-weight: 650;
+}
+
+.start-form {
+    margin-top: 1.25rem;
+}
+
+.shoot-qr {
+    text-align: center;
+}
+
+.shoot-qr .qr {
+    width: min(100%, 360px);
+    height: auto;
+    max-width: none;
+    margin: 0 auto 1rem;
+}
+
+.shoot-qr .form-actions {
+    justify-content: center;
+}
+
+.shoot-qr .form-actions form {
+    margin: 0;
+}
+
+.stack select:last-of-type {
+    margin-bottom: 1rem;
+}
+
+.stack .field-row {
+    margin-bottom: 1rem;
+}
+
+.facts + form {
+    margin-top: 1rem;
+}
+
+@media print {
+    .nav,
+    .back-link,
+    .no-print {
+        display: none !important;
+    }
+
+    .shoot-qr {
+        border: 0;
+        box-shadow: none;
+    }
+
+    .shoot-qr .qr {
+        width: 12cm;
     }
 }

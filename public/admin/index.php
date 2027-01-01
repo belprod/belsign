@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 use Belsign\Auth;
 use Belsign\Dashboard;
 use Belsign\Nav;
+use Belsign\Retention;
 use Belsign\Updater;
 
 $user = Auth::requireRole('admin');
@@ -18,6 +19,7 @@ $pending = Dashboard::pending(5);
 $recent = Dashboard::recent(6);
 // Verification au plus toutes les 6 heures, sans retarder la page.
 $latest = Updater::latest(false, 3);
+$expired = Retention::count('expired');
 
 $monthMax = max([1, ...array_column($months, 'count')]);
 $clientMax = max([1, ...array_column($clients, 'count')]);
@@ -47,6 +49,13 @@ $plural = static fn (int $n, string $one, string $many): string => e(t($n > 1 ||
             <a class="update-notice" href="/admin/systeme.php">
                 <strong><?= e(t('La version {version} est disponible.', ['version' => $latest['version']])) ?></strong>
                 <span><?= e(t('Voir et mettre à jour')) ?> →</span>
+            </a>
+        <?php endif; ?>
+
+        <?php if ($expired > 0): ?>
+            <a class="update-notice update-notice--warn" href="/admin/conservation.php">
+                <strong><?= $plural($expired, '{n} document a dépassé sa durée de conservation.', '{n} documents ont dépassé leur durée de conservation.') ?></strong>
+                <span><?= e(t('Voir et décider')) ?> →</span>
             </a>
         <?php endif; ?>
 

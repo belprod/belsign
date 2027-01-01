@@ -37,6 +37,7 @@ final class ModelTemplates
 
     public static function standardContent(string $client, string $lang = 'fr'): string
     {
+        $privacy = self::privacySection($client, $lang);
         $c = htmlspecialchars($client, ENT_QUOTES, 'UTF-8');
 
         if ($lang === 'en') {
@@ -56,6 +57,7 @@ final class ModelTemplates
                 . '<p><strong>This authorisation is granted free of charge.</strong></p>'
                 . '<p>This authorisation is issued in two copies: the first is given to me, the second will be kept by ' . $c . '.</p>'
                 . '<p><em>Subject to all of the above conditions, I give my free and informed consent.</em></p>'
+                . $privacy
                 . '<p>Signed at: ' . self::v('lieu', 'Place') . '</p>'
                 . '<p>On: ' . self::v('date_autorisation', 'Date') . '</p>'
                 . '<p>Signature of the person concerned:</p>'
@@ -80,12 +82,47 @@ final class ModelTemplates
             . '<p><strong>La présente autorisation est consentie à titre gratuit.</strong></p>'
             . '<p>La présente autorisation est délivrée en deux exemplaires, dont le premier m\'est remis, le second sera conservé par ' . $c . '.</p>'
             . '<p><em>Sous réserve du respect de l\'ensemble de ces conditions, je délivre mon consentement libre et éclairé.</em></p>'
+            . $privacy
             . '<p>Fait à : ' . self::v('lieu', 'Lieu') . '</p>'
             . '<p>Le : ' . self::v('date_autorisation', 'Date') . '</p>'
             . '<p>Signature manuscrite de l\'intéressé(e) :</p>'
             . '<p><em>(Précédée de la mention « lu et approuvé – bon pour accord »)</em></p>'
             . self::signature('signataire', 'Signature du signataire')
             . self::minorSection('fr');
+    }
+
+    /**
+     * Information sur les donnees personnelles (RGPD, art. 13). Aussi inseree
+     * par l'editeur dans un modele existant, a la demande.
+     */
+    public static function privacySection(string $client, string $lang = 'fr', ?int $years = null): string
+    {
+        $years ??= Retention::defaultYears();
+
+        return strtr(self::privacyText($client, $lang), ['{annees}' => (string) $years, '{age}' => (string) (18 + $years)]);
+    }
+
+    /** Meme texte, avec {annees} et {age} a completer (editeur). */
+    public static function privacyText(string $client, string $lang = 'fr'): string
+    {
+        $c = htmlspecialchars($client, ENT_QUOTES, 'UTF-8');
+        $contact = htmlspecialchars(trim((string) Settings::get('privacy_contact', '')), ENT_QUOTES, 'UTF-8');
+
+        if ($lang === 'en') {
+            return '<p><strong>Personal data</strong></p>'
+                . '<p>The information in this document is processed by ' . $c . ', the data controller, to manage and prove this authorisation, on the basis of my consent and then of the legitimate interest in keeping proof of it. '
+                . 'It is kept for the duration of the authorisation and then for {annees} years and, if the person is a minor, at least until they turn {age}. '
+                . 'It is only accessible to the people in charge of the production and their service providers. '
+                . 'I may ask to access, correct or erase this data, object to or restrict its processing, and withdraw my consent for the future, by contacting ' . ($contact !== '' ? $contact : $c) . '. '
+                . 'I may also lodge a complaint with the data protection authority (in France, the CNIL: www.cnil.fr).</p>';
+        }
+
+        return '<p><strong>Données personnelles</strong></p>'
+            . '<p>Les informations de ce document sont traitées par ' . $c . ', responsable du traitement, pour gérer et prouver la présente autorisation, sur la base de mon consentement, puis de l\'intérêt légitime à en garder la preuve. '
+            . 'Elles sont conservées pendant la durée de l\'autorisation, puis {annees} ans et, si la personne est mineure, au moins jusqu\'à ses {age} ans. '
+            . 'Elles sont réservées aux personnes chargées de la production et à leurs prestataires. '
+            . 'Je peux demander l\'accès à ces données, leur rectification, leur effacement ou la limitation de leur traitement, m\'y opposer, et retirer mon consentement pour l\'avenir, en m\'adressant à ' . ($contact !== '' ? $contact : $c) . '. '
+            . 'Je peux aussi adresser une réclamation à la CNIL (www.cnil.fr).</p>';
     }
 
     /**

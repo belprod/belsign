@@ -4,10 +4,9 @@
  * soit la taille de l'ecran. Rien n'est envoye tant qu'il manque une
  * signature : celles deja faites restent a l'ecran.
  */
-(function () {
+window.BelsignSignature = function (form) {
     'use strict';
 
-    var form = document.getElementById('signature-form');
     var pads = Array.prototype.map.call(form.querySelectorAll('.signature-pad'), function (box) {
         var canvas = box.querySelector('canvas');
         var ctx = canvas.getContext('2d');
@@ -66,4 +65,9 @@
         }
         pads.forEach(function (p) { p.data.value = p.canvas.toDataURL('image/png'); });
     });
+};
+
+(function () {
+    var form = document.getElementById('signature-form');
+    if (form) { window.BelsignSignature(form); }
 })();

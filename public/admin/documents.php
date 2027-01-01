@@ -9,6 +9,7 @@ use Belsign\Nav;
 use Belsign\DocumentMailer;
 use Belsign\DocumentPresenter;
 use Belsign\DocumentRepository;
+use Belsign\DocumentSelection;
 use Belsign\ModelRepository;
 
 $user = Auth::requireRole('admin');
@@ -27,9 +28,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!Auth::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $_SESSION['flash_documents'] = [false, t('Votre session a expiré, veuillez réessayer.')];
-    } elseif ($document !== null && ($_POST['action'] ?? '') === 'delete') {
-        DocumentRepository::delete($document);
-        $_SESSION['flash_documents'] = [true, t('Document supprimé.')];
     } elseif ($document !== null && ($_POST['action'] ?? '') === 'resend' && is_file((string) $document['pdf_path'])) {
         $model = ModelRepository::find((int) $document['model_id']);
         $ok = DocumentMailer::send($document, $model, (string) file_get_contents($document['pdf_path']), DocumentPresenter::pdfFilename($document, $model), true);
@@ -70,6 +68,11 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
             <?php endif; ?>
         </div>
 
+        <nav class="tabs" aria-label="<?= e(t('Historique des documents')) ?>">
+            <a href="/admin/documents.php" aria-current="page"><?= e(t('Documents')) ?></a>
+            <a href="/admin/conservation.php"><?= e(t('Conservation')) ?></a>
+        </nav>
+
         <?php if ($flash !== null): ?>
             <div class="<?= $flash[0] ? 'success-banner' : 'error' ?>" role="status"><?= e($flash[1]) ?></div>
         <?php endif; ?>
@@ -99,7 +102,10 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
         <?php if ($documents === []): ?>
             <p class="muted"><?= e(t('Aucun document ne correspond à cette recherche.')) ?></p>
         <?php else: ?>
-            <p class="muted"><?= e($total > 1 ? t('{n} documents', ['n' => $total]) : t('{n} document', ['n' => $total])) ?></p>
+            <div class="list-head">
+                <span class="muted"><?= e($total > 1 ? t('{n} documents', ['n' => $total]) : t('{n} document', ['n' => $total])) ?></span>
+                <?= DocumentSelection::pageCheckbox('selection') ?>
+            </div>
             <div class="table-wrap">
                 <table class="table-cards">
                     <thead>
@@ -117,9 +123,9 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
                         <?php foreach ($documents as $document): ?>
                             <tr>
                                 <td class="table-cards__title" data-label="">
+                                    <?= DocumentSelection::checkbox('selection', $document) ?>
                                     <?= e($document['prenom'] . ' ' . $document['nom']) ?>
-                                    <?php if ($document['mineur']): ?><span class="dash-tag"><?= e(t('Mineur')) ?></span><?php endif; ?>
-                                    <?php if (!$document['pdf_path']): ?><span class="dash-tag dash-tag--warn"><?= e(t('En attente')) ?></span><?php endif; ?>
+                                    <?= DocumentSelection::tags($document) ?>
                                 </td>
                                 <td data-label="<?= e(t('Date')) ?>"><?= e(format_date($document['date_autorisation'])) ?></td>
                                 <td class="table-cards__wrap" data-label="<?= e(t('Modèle')) ?>"><?= e($document['model_name']) ?></td>
@@ -139,6 +145,7 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
                                     <?php else: ?>
                                         <a href="/app/apercu.php?document=<?= (int) $document['id'] ?>"><?= e(t('Reprendre')) ?></a>
                                     <?php endif; ?>
+                                    <a href="/admin/document.php?id=<?= (int) $document['id'] ?>"><?= e(t('Détails')) ?></a>
                                     <?php if (DocumentMailer::hasFailed($document)): ?>
                                         <form method="post" action="<?= e($self) ?>">
                                             <?= Auth::csrfField() ?>
@@ -146,17 +153,13 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
                                             <button type="submit" class="link-button" name="action" value="resend"><?= e(t('Renvoyer l\'email')) ?></button>
                                         </form>
                                     <?php endif; ?>
-                                    <form method="post" action="<?= e($self) ?>" data-confirm="<?= e(t('Supprimer définitivement le document de {nom} ? Le PDF et les signatures seront effacés du serveur. Les sauvegardes déjà faites les contiennent toujours.', ['nom' => $document['prenom'] . ' ' . $document['nom']])) ?>">
-                                        <?= Auth::csrfField() ?>
-                                        <input type="hidden" name="id" value="<?= (int) $document['id'] ?>">
-                                        <button type="submit" class="link-button link-button--danger" name="action" value="delete"><?= e(t('Supprimer')) ?></button>
-                                    </form>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
+            <?= DocumentSelection::bar('selection', $self, http_build_query($query), $pages > 1 ? $total : 0) ?>
             <?php if ($pages > 1): ?>
                 <nav class="pager" aria-label="<?= e(t('Pages')) ?>">
                     <?php if ($page > 1): ?><a href="/admin/documents.php?<?= e(http_build_query($query + ['page' => $page - 1])) ?>">← <?= e(t('Précédents')) ?></a><?php endif; ?>
@@ -166,12 +169,6 @@ $self = '/admin/documents.php?' . http_build_query($query + ['page' => $page]);
             <?php endif; ?>
         <?php endif; ?>
     </div>
-    <script nonce="<?= e(csp_nonce()) ?>">
-        document.querySelectorAll('form[data-confirm]').forEach(function (form) {
-            form.addEventListener('submit', function (e) {
-                if (!window.confirm(form.getAttribute('data-confirm'))) { e.preventDefault(); }
-            });
-        });
-    </script>
+    <?= \Belsign\Layout::script('selection') ?>
 </body>
 </html>

@@ -7,6 +7,7 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 use Belsign\Auth;
 use Belsign\Branding;
 use Belsign\Nav;
+use Belsign\Retention;
 use Belsign\Settings;
 
 $user = Auth::requireRole('admin');
@@ -23,6 +24,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if (mb_strlen($name) > 60) {
             $errors[] = t('Le nom de l\'application ne doit pas dépasser 60 caractères.');
+        }
+
+        $years = Retention::validYears(trim((string) ($_POST['retention_years'] ?? '')));
+        $contact = trim(preg_replace('/\s+/u', ' ', (string) ($_POST['privacy_contact'] ?? '')) ?? '');
+
+        if ($years === null) {
+            $errors[] = t('Durée de conservation : indiquez un nombre d\'années entre 1 et {max}.', ['max' => Retention::MAX_YEARS]);
+        }
+
+        if (mb_strlen($contact) > 200) {
+            $errors[] = t('Le contact pour les données personnelles ne doit pas dépasser 200 caractères.');
         }
 
         if (!Branding::isHexColor($accent)) {
@@ -49,6 +61,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($errors === []) {
             Settings::set('app_name', $name !== '' ? $name : null);
             Settings::set('accent_color', $accent !== Branding::DEFAULT_ACCENT ? $accent : null);
+
+            Settings::set('retention_years', (string) $years);
+            Settings::set('retention_reminder', isset($_POST['retention_reminder']) ? '1' : null);
+            Settings::set('privacy_contact', $contact !== '' ? $contact : null);
 
             if (\Belsign\I18n::valid($_POST['default_lang'] ?? null)) {
                 Settings::set('lang', (string) $_POST['default_lang']);
@@ -82,7 +98,7 @@ $icon = Branding::imageUrl('icon');
         </nav>
 
         <?php if ($saved): ?>
-            <div class="success-banner"><?= e(t('Personnalisation enregistrée.')) ?></div>
+            <div class="success-banner"><?= e(t('Réglages enregistrés.')) ?></div>
         <?php endif; ?>
         <?php foreach ($errors as $error): ?>
             <div class="error"><?= e($error) ?></div>
@@ -107,6 +123,24 @@ $icon = Branding::imageUrl('icon');
                         <option value="<?= $code ?>" <?= $code === (string) Settings::get('lang', 'fr') ? 'selected' : '' ?>><?= e($label) ?></option>
                     <?php endforeach; ?>
                 </select>
+            </section>
+
+            <section class="card settings-section" id="conservation">
+                <h2><?= e(t('Conservation et données personnelles')) ?></h2>
+                <label for="retention_years"><?= e(t('Durée de conservation après la fin d\'une autorisation (en années)')) ?></label>
+                <p class="muted"><?= e(t('Valeur par défaut, modifiable dans chaque modèle. Les documents signés gardent la durée prévue le jour de la signature. Rien n\'est supprimé automatiquement.')) ?></p>
+                <input type="number" id="retention_years" name="retention_years" class="input-years" min="1" max="<?= Retention::MAX_YEARS ?>" value="<?= Retention::defaultYears() ?>" required>
+                <div class="checkbox-field">
+                    <input type="checkbox" id="retention_reminder" name="retention_reminder" value="1" <?= \Belsign\RetentionReminder::enabled() ? 'checked' : '' ?>>
+                    <label for="retention_reminder"><?= e(t('Prévenir les administrateurs par email quand des documents sont à supprimer')) ?></label>
+                </div>
+                <p class="muted"><?= e(t('Une fois par mois au plus, sans nom de personne.')) ?></p>
+                <?php if (\Belsign\RetentionReminder::enabled() && !\Belsign\RetentionReminder::cronSeen()): ?>
+                    <div class="notice"><?= e(t('Le rappel ne peut pas partir : la tâche planifiée de sauvegarde n\'a pas tourné ces 3 derniers jours. Voir la documentation d\'installation.')) ?></div>
+                <?php endif; ?>
+                <label for="privacy_contact"><?= e(t('Contact pour les données personnelles')) ?></label>
+                <p class="muted"><?= e(t('Indiqué dans le texte des nouveaux modèles : la personne y écrit pour consulter, corriger ou faire effacer ses données. Si vide, le nom du client est utilisé.')) ?></p>
+                <input type="text" id="privacy_contact" name="privacy_contact" maxlength="200" value="<?= e((string) Settings::get('privacy_contact', '')) ?>" placeholder="<?= e(t('Ex. : donnees@domaine.fr')) ?>">
             </section>
 
             <section class="card settings-section">

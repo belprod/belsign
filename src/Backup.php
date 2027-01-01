@@ -6,6 +6,7 @@ namespace Belsign;
 
 use FilesystemIterator;
 use Phar;
+use PDO;
 use PharData;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -14,7 +15,7 @@ use ZipArchive;
 
 /**
  * Sauvegarde complete des donnees : base SQLite (copie coherente via
- * VACUUM INTO, meme pendant une signature), PDF signes, signatures et
+ * copyDatabase, meme pendant une signature), PDF signes, signatures et
  * logos, dans une archive datee sous storage/backups/. Les N archives les
  * plus recentes sont conservees.
  *
@@ -131,6 +132,41 @@ final class Backup
         return $archives;
     }
 
+    /** Copie coherente de la base, meme si quelqu'un signe au meme moment. */
+    private static function copyDatabase(string $target): void
+    {
+        $db = Db::connection();
+
+        if (version_compare((string) $db->query('SELECT sqlite_version()')->fetchColumn(), '3.27.0', '>=')) {
+            $db->exec('VACUUM INTO ' . $db->quote($target));
+
+            return;
+        }
+
+        // SQLite plus ancien (certains hebergements mutualises) : VACUUM INTO
+        // n'existe pas. Les ecritures attendent pendant la copie du fichier.
+        $source = Storage::root() . '/database.sqlite';
+        $db->exec('BEGIN IMMEDIATE');
+
+        try {
+            $copied = @copy($source, $target) && filesize($target) === filesize($source);
+        } finally {
+            $db->exec('ROLLBACK');
+        }
+
+        if (!$copied) {
+            throw new RuntimeException(Storage::fullMessage());
+        }
+
+        // Comme VACUUM INTO : les donnees effacees ne restent pas dans la copie.
+        $copy = new PDO('sqlite:' . $target, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+        $copy->exec('VACUUM');
+
+        if ($copy->query('PRAGMA quick_check')->fetchColumn() !== 'ok') {
+            throw new RuntimeException(t('La sauvegarde n\'a pas pu être écrite (espace disque ou droits d\'écriture).'));
+        }
+    }
+
     /**
      * Une sauvegarde incomplete (disque plein...) leve une exception et ne
      * laisse aucun fichier : elle ne passe jamais pour une sauvegarde valable.
@@ -180,7 +216,7 @@ final class Backup
 
         $stamp = date('Y-m-d_His');
         $dbCopy = $tempDir . '/database-' . $run . '.sqlite';
-        Db::connection()->exec('VACUUM INTO ' . Db::connection()->quote($dbCopy));
+        self::copyDatabase($dbCopy);
 
         // Fichiers a archiver : chemin dans l'archive => chemin sur disque.
         $files = ['database.sqlite' => $dbCopy];

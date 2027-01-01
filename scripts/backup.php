@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  *   php scripts/backup.php
  *
- * La base est copiee via "VACUUM INTO" (copie coherente meme si
+ * La base est copiee par Backup::create (copie coherente meme si
  * l'application est en cours d'utilisation, contrairement a une simple
  * copie du fichier). Les N archives les plus recentes sont conservees
  * (BACKUP_KEEP, sinon le nombre choisi dans Reglages, 30 par defaut), les plus anciennes sont supprimees.

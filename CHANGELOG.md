@@ -2,6 +2,12 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.5.2] — 2027-01-01
+
+### Corrigé
+
+- **Sauvegarde et mise à jour en un clic** : elles échouaient avec « near "INTO": syntax error » sur les hébergements dont la version de SQLite est antérieure à 3.27. Sur ces hébergements, aucune sauvegarde n'était faite. Installez cette version par FTP, en écrasant les fichiers ; les suivantes s'installeront en un clic.
+
 ## [1.5.1] — 2027-01-01
 
 ### Nouveautés

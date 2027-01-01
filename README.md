@@ -33,7 +33,7 @@ Belsign remplace les formulaires papier d'autorisation de droit à l'image, sur 
 3. **Signer au doigt** sur la tablette, avec les représentants légaux s'il s'agit d'un mineur.
 4. **Le PDF est prêt** : daté, classé, archivé et envoyé par email si vous le souhaitez.
 
-> **Ce dépôt** contient la documentation et l'historique des versions de Belsign. **L'application est distribuée en archive prête à installer**, attachée à chaque [version](https://github.com/belprod/belsign/releases). Présentation complète sur [belsign.belprod.fr](https://belsign.belprod.fr).
+> **Pour installer Belsign**, téléchargez l'archive prête à l'emploi attachée à chaque [version](https://github.com/belprod/belsign/releases), dépendances comprises. Ce dépôt contient le code source. Présentation complète sur [belsign.belprod.fr](https://belsign.belprod.fr).
 
 ## Fonctionnalités
 
@@ -76,7 +76,9 @@ Le guide complet, avec la mise à jour, la sauvegarde, la restauration et le dé
 
 ## Mettre à jour
 
-Téléchargez la nouvelle archive et envoyez-la par FTP en écrasant les fichiers. Vos données et votre configuration ne sont pas touchées, et la base se met à jour automatiquement au premier chargement d'une page.
+Depuis le back-office : le tableau de bord signale les nouvelles versions, et **Réglages > Sauvegarde et mises à jour** les installe en un clic, après une sauvegarde automatique.
+
+Par FTP : envoyez la nouvelle archive en écrasant les fichiers. Dans les deux cas, vos données et votre configuration ne sont pas touchées, et la base se met à jour automatiquement.
 
 ## Sécurité
 
@@ -90,35 +92,13 @@ Pour signaler une faille, consultez **[SECURITY.md](SECURITY.md)**.
 |---|---|
 | [docs/installation.md](docs/installation.md) | Installation, mise à jour, sauvegarde, restauration, dépannage |
 | [docs/securite.md](docs/securite.md) | Mesures de sécurité et recommandations |
-| [docs/composants-tiers.md](docs/composants-tiers.md) | Bibliothèques embarquées et leurs licences |
+| [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) | Bibliothèques embarquées et leurs licences |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des versions |
 | Aide intégrée | Dans l'application, menu **Aide** |
 
-## Contenu de ce dépôt
+## Développer
 
-```
-docs/                   documentation d'installation et de sécurité, captures
-scripts/                publication d'une nouvelle version (mainteneurs)
-.github/                modèles de tickets
-CHANGELOG.md            historique des versions
-SECURITY.md             signalement des failles
-```
-
-### Publier une nouvelle version (mainteneurs)
-
-Depuis les sources de l'application, construisez l'archive (`bash scripts/build-dist.sh`), puis lancez depuis ce dépôt :
-
-```bash
-bash scripts/publier-version.sh /chemin/vers/les-sources
-```
-
-Le script :
-
-1. synchronise le changelog et la documentation ;
-2. commite et crée le tag `vX.Y.Z` ;
-3. publie la version GitHub avec l'archive, son empreinte et les notes tirées du changelog.
-
-Il ne pousse rien sans confirmation.
+Belsign est écrit en PHP, sans framework. L'installation de développement, la structure du code et la construction de l'archive sont décrites dans **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
 ## Licence
 

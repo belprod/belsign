@@ -1,0 +1,2295 @@
+:root {
+    --color-bg: #ffffff;
+    --color-canvas: #fafafa;
+    --color-fg: #0a0a0a;
+    --color-muted: #666666;
+    --color-border: #eaeaea;
+    --color-primary: #0a0a0a;
+    --color-primary-hover: #292929;
+    --color-primary-fg: #ffffff;
+    --color-danger: #e5484d;
+    --color-danger-bg: #fff1f0;
+    --color-danger-border: #ffd6d5;
+    --color-success: #0a7a3e;
+    --color-success-bg: #effcf3;
+    --color-success-border: #b7f0cb;
+    --radius-sm: 6px;
+    --radius: 10px;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.08);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--font);
+    background: var(--color-canvas);
+    color: var(--color-fg);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+.container {
+    max-width: 440px;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem;
+}
+
+.container--medium {
+    max-width: 780px;
+}
+
+.container--wide {
+    max-width: 1080px;
+}
+
+@media (min-width: 768px) {
+    .container {
+        padding: 3rem 2rem;
+    }
+}
+
+/* En-tete de page : titre + action principale. Empile sur mobile
+   (bouton pleine largeur), sur une ligne des 640px. */
+
+.page-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.page-head h1 {
+    margin: 0;
+}
+
+.page-head__actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.page-head__actions .button {
+    flex: 1;
+}
+
+@media (min-width: 640px) {
+    .page-head {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .page-head__actions .button {
+        flex: none;
+        width: auto;
+        padding: 0.55rem 1rem;
+        font-size: 0.875rem;
+    }
+}
+
+.card {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    padding: 1.75rem;
+}
+
+h1 {
+    font-size: 1.5rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    margin: 0 0 1.5rem;
+}
+
+p {
+    margin: 0 0 1rem;
+}
+
+label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.375rem;
+    color: var(--color-fg);
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="date"],
+textarea,
+select {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 1rem;
+    margin-bottom: 1.1rem;
+    font-family: inherit;
+    background: var(--color-bg);
+    color: var(--color-fg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+    border-color: var(--color-fg);
+    box-shadow: 0 0 0 3px rgba(10, 10, 10, 0.08);
+}
+
+button,
+.button {
+    display: inline-block;
+    width: 100%;
+    padding: 0.75rem 1.1rem;
+    background: var(--color-primary);
+    color: var(--color-primary-fg);
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    transition: background 0.15s ease, transform 0.05s ease;
+}
+
+button:hover,
+.button:hover {
+    background: var(--color-primary-hover);
+}
+
+button:active,
+.button:active {
+    transform: translateY(1px);
+}
+
+.button--secondary {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    border: 1px solid var(--color-border);
+}
+
+.button--secondary:hover {
+    background: var(--color-canvas);
+}
+
+.error {
+    background: var(--color-danger-bg);
+    border: 1px solid var(--color-danger-border);
+    color: var(--color-danger);
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.success-banner {
+    background: var(--color-success-bg);
+    border: 1px solid var(--color-success-border);
+    color: var(--color-success);
+    padding: 0.75rem 1rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    margin-bottom: 1rem;
+}
+
+.muted {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+}
+
+/* Navigation */
+
+.nav {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.nav-inner {
+    position: relative;
+    max-width: 1080px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: 0.85rem 1.25rem;
+}
+
+@media (min-width: 768px) {
+    .nav-inner {
+        padding: 0.85rem 2rem;
+    }
+}
+
+.nav-brand {
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: -0.01em;
+    color: var(--color-fg);
+    text-decoration: none;
+}
+
+.nav-links {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 1rem 1.25rem;
+    gap: 0.85rem;
+    display: none;
+}
+
+.nav-links.is-open {
+    display: flex;
+}
+
+.nav-link {
+    color: var(--color-muted);
+    text-decoration: none;
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.nav-link:hover {
+    color: var(--color-fg);
+}
+
+.nav-link--muted {
+    color: var(--color-muted);
+}
+
+.nav-user {
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+}
+
+.nav-toggle {
+    display: flex;
+    width: auto;
+    background: none;
+    border: none;
+    padding: 0.5rem;
+    margin: -0.5rem;
+    cursor: pointer;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.nav-toggle span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background: var(--color-fg);
+    transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.nav-toggle.is-open span:nth-child(1) {
+    transform: translateY(6px) rotate(45deg);
+}
+
+.nav-toggle.is-open span:nth-child(2) {
+    opacity: 0;
+}
+
+.nav-toggle.is-open span:nth-child(3) {
+    transform: translateY(-6px) rotate(-45deg);
+}
+
+/* Liens en ligne : des 640px quand il y en a peu (espace utilisateur),
+   des 1024px pour le menu administrateur. L'email n'apparait que sur
+   les grands ecrans (il reste visible dans le menu burger). */
+
+@media (min-width: 640px) {
+    .nav--compact .nav-links {
+        position: static;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 1.5rem;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+        background: none;
+    }
+
+    .nav--compact .nav-toggle,
+    .nav--compact .nav-user {
+        display: none;
+    }
+}
+
+@media (min-width: 1024px) {
+    .nav-links {
+        position: static;
+        display: flex;
+        flex-direction: row;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 0;
+        border: none;
+        box-shadow: none;
+        background: none;
+    }
+
+    .nav-toggle,
+    .nav-user {
+        display: none;
+    }
+}
+
+@media (min-width: 1440px) {
+    .nav .nav-user {
+        display: inline;
+    }
+}
+
+/* Choix de modele */
+
+.model-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 0.75rem;
+}
+
+.model-card {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.model-card:hover {
+    border-color: #d4d4d4;
+    box-shadow: var(--shadow-md);
+}
+
+.model-card .muted {
+    margin: 0.375rem 0 0;
+}
+
+.checkbox-field {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.checkbox-field label {
+    margin-bottom: 0;
+}
+
+.json-field {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8125rem;
+}
+
+@media (min-width: 640px) {
+    .model-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+    }
+}
+
+@media (min-width: 1024px) {
+    .model-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Signature */
+
+.signature-pad {
+    margin-bottom: 1.5rem;
+}
+
+.signature-canvas {
+    display: block;
+    width: 100%;
+    max-width: 600px;
+    height: 200px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    background: #ffffff;
+    touch-action: none;
+    margin-bottom: 0.5rem;
+}
+
+.signature-clear {
+    display: inline-block;
+    width: auto;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8125rem;
+    background: transparent;
+    color: var(--color-fg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.page-actions {
+    max-width: calc(210mm + 2rem);
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem 1rem;
+    padding: 1.25rem 1rem;
+}
+
+.page-actions .button,
+.page-actions button {
+    width: auto;
+}
+
+.page-actions form {
+    margin: 0;
+}
+
+/* ===================== Editeur de modele (desktop first) =====================
+   Une seule page : barre du haut (nom, statut, apercu, enregistrer), la
+   page du document au centre (rendu proche du PDF, logo compris) et un
+   panneau a droite pour tout le reste. Voir admin/modele-form.php. */
+
+.editor-body {
+    background: #f4f4f5;
+}
+
+.editor-bar {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.editor-back {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
+    color: var(--color-fg);
+    text-decoration: none;
+    font-size: 1.1rem;
+}
+
+.editor-back:hover {
+    background: var(--color-canvas);
+}
+
+.editor-bar input.editor-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    border-color: transparent;
+    font-size: 1.15rem;
+    font-weight: 600;
+    padding: 0.45rem 0.6rem;
+}
+
+.editor-bar input.editor-title:hover {
+    border-color: var(--color-border);
+}
+
+.editor-status {
+    flex: none;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    white-space: nowrap;
+}
+
+.editor-status.is-saved::before {
+    content: "✓ ";
+    color: var(--color-success);
+}
+
+.editor-status.is-saved {
+    color: var(--color-success);
+}
+
+.editor-status.is-dirty::before {
+    content: "● ";
+    color: #f59e0b;
+}
+
+.editor-switch {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.editor-switch input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--color-primary);
+}
+
+.editor-bar__btn {
+    flex: none;
+    width: auto;
+    padding: 0.55rem 1.1rem;
+}
+
+.editor-errors {
+    max-width: 1440px;
+    margin: 1rem auto 0;
+    padding: 0 1.5rem;
+}
+
+.editor-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 1.5rem;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    align-items: start;
+}
+
+.editor-main {
+    min-width: 0;
+}
+
+/* Barre de mise en forme, collee sous la barre du haut. */
+.editor-toolbar.ql-toolbar.ql-snow {
+    position: sticky;
+    top: 57px;
+    z-index: 10;
+    width: 210mm;
+    max-width: 100%;
+    margin: 0 auto 1rem;
+    padding: 0.4rem 0.6rem;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+    font-family: var(--font);
+}
+
+.editor-toolbar.ql-toolbar.ql-snow button {
+    width: 32px;
+    height: 32px;
+    padding: 5px;
+    border-radius: var(--radius-sm);
+}
+
+.editor-toolbar.ql-toolbar.ql-snow button:hover {
+    background: var(--color-canvas);
+}
+
+.editor-toolbar .ql-formats + .ql-formats {
+    border-left: 1px solid var(--color-border);
+    padding-left: 10px;
+}
+
+/* Libelles francais du selecteur de style (Quill les ecrit en anglais
+   via CSS). */
+.ql-snow .ql-picker.ql-header {
+    width: 110px;
+}
+
+.ql-snow .ql-picker.ql-header .ql-picker-label::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item::before {
+    content: "Texte";
+}
+
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="1"]::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item[data-value="1"]::before {
+    content: "Titre";
+}
+
+.ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before,
+.ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before {
+    content: "Sous-titre";
+}
+
+/* La page : meme largeur que l'A4 du PDF, pour que retours a la ligne
+   et taille du logo correspondent a ce qui sera imprime. */
+.editor-page {
+    width: 210mm;
+    max-width: 100%;
+    min-height: 297mm;
+    margin: 0 auto;
+    padding: 16mm 18mm;
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    box-shadow: var(--shadow-md);
+}
+
+.editor-page .ql-container.ql-snow {
+    border: none;
+    font-family: var(--font);
+    font-size: 15px;
+}
+
+.editor-page .ql-editor {
+    padding: 0;
+    min-height: 200mm;
+    line-height: 1.6;
+}
+
+.editor-page .ql-editor p {
+    margin-bottom: 0.6em;
+}
+
+.editor-page .ql-container .ql-editor h1 {
+    font-size: 1.45rem;
+    margin: 0.4em 0 0.8em;
+}
+
+.editor-page .ql-container .ql-editor h2 {
+    font-size: 1.1rem;
+    margin: 0.4em 0 0.6em;
+}
+
+.editor-logo {
+    min-height: 40px;
+}
+
+.editor-logo__empty {
+    width: auto;
+    padding: 0.9rem 1.25rem;
+    background: transparent;
+    color: var(--color-muted);
+    border: 1px dashed #c4c4c8;
+    font-weight: 500;
+}
+
+.editor-logo__empty:hover {
+    background: var(--color-canvas);
+    color: var(--color-fg);
+}
+
+/* Panneau lateral */
+.editor-side {
+    position: sticky;
+    top: 73px;
+    max-height: calc(100vh - 90px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding-bottom: 1rem;
+}
+
+.side-card {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: 1rem 1.1rem;
+}
+
+.side-card h2 {
+    font-size: 0.95rem;
+    font-weight: 650;
+    margin: 0 0 0.35rem;
+}
+
+.side-card h3 {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-muted);
+    margin: 1rem 0 0.45rem;
+}
+
+.side-card textarea {
+    font-size: 0.9rem;
+}
+
+.side-card .button {
+    font-size: 0.875rem;
+    padding: 0.55rem 0.9rem;
+}
+
+.side-hint {
+    font-size: 0.8125rem;
+    margin-bottom: 0.6rem;
+}
+
+.side-label {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 500;
+    margin-bottom: 0.375rem;
+}
+
+.insert-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.insert-grid--stack {
+    flex-direction: column;
+}
+
+button.insert-btn {
+    width: auto;
+    padding: 0.35rem 0.65rem;
+    background: #eef2ff;
+    color: #1e1b4b;
+    border: 1px solid #c7d2fe;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+button.insert-btn:hover {
+    background: #e0e7ff;
+}
+
+button.insert-btn--signature {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    border-radius: var(--radius-sm);
+    border-style: dashed;
+    background: var(--color-canvas);
+    border-color: #9ca3af;
+    color: var(--color-fg);
+    text-align: left;
+}
+
+button.insert-btn--signature:hover {
+    background: #f0f0f0;
+}
+
+.insert-btn__add,
+.insert-btn__used {
+    flex: none;
+    margin-left: 0.5rem;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    color: var(--color-muted);
+}
+
+.insert-btn__used {
+    display: none;
+}
+
+/* Signature deja dans le texte : trait plein, et le bouton la retire. */
+button.insert-btn.is-used {
+    border-style: solid;
+    border-color: var(--color-border);
+    background: var(--color-bg);
+}
+
+button.insert-btn.is-used .insert-btn__add {
+    display: none;
+}
+
+button.insert-btn.is-used .insert-btn__used {
+    display: inline;
+}
+
+button.insert-btn.is-used:hover .insert-btn__used {
+    color: var(--color-danger);
+}
+
+/* Interrupteurs d'options du modele (mineurs, copies email). */
+.side-switch {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0 0 0.75rem;
+    cursor: pointer;
+    font-weight: 400;
+}
+
+.side-switch:last-child {
+    margin-bottom: 0;
+}
+
+.side-switch input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0.2rem 0 0;
+    accent-color: var(--color-primary);
+}
+
+.side-switch strong {
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.side-switch small {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+    line-height: 1.4;
+}
+
+.side-off-hint {
+    margin: 0;
+}
+
+/* Mineurs desactives : les passages reserves restent visibles mais grises. */
+.minors-off .ql-condition-mineur {
+    opacity: 0.4;
+    background: repeating-linear-gradient(-45deg, #fafafa, #fafafa 6px, #f1f1f1 6px, #f1f1f1 12px);
+    border-left-color: #d4d4d4;
+}
+
+#toggle-minor.is-active {
+    background: #fff7ed;
+    border-color: #fb923c;
+    color: #9a3412;
+}
+
+.minor-swatch {
+    background: #fff7ed;
+    border-left: 3px solid #fb923c;
+    padding: 0 0.3em;
+    color: #9a3412;
+}
+
+.logo-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.9rem;
+}
+
+.logo-actions .button {
+    width: auto;
+}
+
+.side-card input[type="range"] {
+    width: 100%;
+    margin: 0 0 1rem;
+    accent-color: var(--color-primary);
+}
+
+.segmented {
+    display: flex;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+}
+
+.segmented label {
+    flex: 1;
+    margin: 0;
+    cursor: pointer;
+}
+
+.segmented input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.segmented span {
+    display: block;
+    padding: 0.4rem 0;
+    text-align: center;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+}
+
+.segmented label + label span {
+    border-left: 1px solid var(--color-border);
+}
+
+.segmented input:checked + span {
+    background: var(--color-fg);
+    color: var(--color-primary-fg);
+}
+
+.segmented input:focus-visible + span {
+    outline: 2px solid var(--color-fg);
+    outline-offset: -2px;
+}
+
+.fill-list {
+    list-style: none;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.fill-list li {
+    font-size: 0.8125rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-border);
+}
+
+.fill-list li.is-minor {
+    background: #fff7ed;
+    border-color: #fed7aa;
+    color: #9a3412;
+}
+
+.fill-list li.is-empty {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--color-muted);
+}
+
+.side-warning {
+    margin-top: 0.75rem;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.8125rem;
+    border-radius: var(--radius-sm);
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #92400e;
+}
+
+/* En dessous d'un ecran d'ordinateur, le panneau passe sous la page. */
+@media (max-width: 1100px) {
+    .editor-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .editor-side {
+        position: static;
+        max-height: none;
+        overflow: visible;
+    }
+
+    .editor-status {
+        display: none;
+    }
+}
+
+/* Petit ecran (depannage, l'editeur reste pense pour l'ordinateur) :
+   la barre passe sur deux lignes et la page perd ses marges papier. */
+@media (max-width: 700px) {
+    .editor-bar {
+        flex-wrap: wrap;
+        padding: 0.5rem 1rem;
+    }
+
+    .editor-bar input.editor-title {
+        flex-basis: calc(100% - 48px);
+    }
+
+    .editor-switch {
+        flex-basis: 100%;
+        order: 1;
+    }
+
+    .editor-bar__btn {
+        flex: 1;
+        order: 2;
+    }
+
+    .editor-layout {
+        padding: 1rem;
+    }
+
+    .editor-toolbar.ql-toolbar.ql-snow {
+        position: static;
+    }
+
+    .editor-page {
+        min-height: 0;
+        padding: 1.5rem 1.25rem;
+    }
+
+    .editor-page .ql-editor {
+        min-height: 60vh;
+    }
+}
+
+.var-chip {
+    display: inline-block;
+    background: #eef2ff;
+    border: 1px solid #c7d2fe;
+    border-radius: 4px;
+    padding: 0 0.35em;
+    font-size: 0.92em;
+}
+
+.signature-slot {
+    display: block;
+    border: 1px dashed #9ca3af;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 1rem;
+    margin: 0.5rem 0;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    background: var(--color-canvas);
+}
+
+.ql-condition-mineur {
+    background: #fff7ed;
+    border-left: 3px solid #fb923c;
+    padding-left: 0.5rem !important;
+}
+
+/* Listes issues de l'editeur riche (Quill encode bullet/ordered dans un
+   seul <ol> avec un attribut data-list par <li>). */
+
+.a4-page ol,
+.ql-editor ol {
+    list-style: none;
+    counter-reset: belsign-list-item;
+    padding-left: 1.4em;
+}
+
+li[data-list] {
+    position: relative;
+}
+
+li[data-list="bullet"]::before {
+    content: "•";
+    position: absolute;
+    left: -1.1em;
+}
+
+/* Sous-niveaux de liste (touche Tab dans l'editeur) : Quill ne les
+   style que dans .ql-editor, il faut donc les reprendre ici. */
+.a4-page li.ql-indent-1 { margin-left: 1.5em; }
+.a4-page li.ql-indent-2 { margin-left: 3em; }
+.a4-page li.ql-indent-1[data-list="bullet"]::before,
+.a4-page li.ql-indent-2[data-list="bullet"]::before { content: "\25E6"; }
+
+li[data-list="ordered"] {
+    counter-increment: belsign-list-item;
+}
+
+li[data-list="ordered"]::before {
+    content: counter(belsign-list-item) ".";
+    position: absolute;
+    left: -1.4em;
+}
+
+/* Historique */
+
+.search-form {
+    margin-bottom: 1.5rem;
+}
+
+.search-form-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.search-form-fields > div {
+    flex: 1 1 160px;
+}
+
+.search-form button {
+    display: inline-block;
+    width: auto;
+    margin-right: 0.75rem;
+}
+
+.search-form a {
+    color: var(--color-muted);
+    font-size: 0.875rem;
+}
+
+.table-wrap {
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+th,
+td {
+    text-align: left;
+    padding: 0.65rem 0.9rem;
+    border-bottom: 1px solid var(--color-border);
+    white-space: nowrap;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+th {
+    color: var(--color-muted);
+    font-weight: 500;
+}
+
+/* Apercu document */
+
+.a4-page {
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    box-shadow: var(--shadow-md);
+    border-radius: var(--radius);
+    width: 210mm;
+    max-width: calc(100% - 2rem);
+    margin: 0 auto 2rem;
+    padding: 1.5rem 1.25rem;
+    overflow-wrap: break-word;
+}
+
+.a4-page img {
+    max-width: 100%;
+    height: auto;
+}
+
+@media (min-width: 768px) {
+    .a4-page {
+        min-height: 297mm;
+        padding: 20mm;
+    }
+}
+
+.doc-logo {
+    margin-bottom: 1.5rem;
+}
+
+.doc-logo img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Classes produites par l'editeur riche (Quill) : sans effet en dehors
+   de .ql-editor par defaut, donc redefinies ici pour l'apercu et le PDF
+   partagent le meme alignement que dans l'editeur. */
+.a4-page .ql-align-center {
+    text-align: center;
+}
+
+.a4-page .ql-align-right {
+    text-align: right;
+}
+
+.a4-page .ql-align-justify {
+    text-align: justify;
+}
+
+.logo-preview {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.75rem;
+}
+
+.logo-preview img {
+    max-height: 48px;
+    max-width: 160px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: 0.25rem;
+    background: var(--color-bg);
+}
+
+.field-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.field-row > div {
+    flex: 1 1 160px;
+}
+
+/* Mention / etapes */
+
+.step-indicator {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.8125rem;
+    color: var(--color-muted);
+}
+
+.mention-text {
+    white-space: pre-line;
+    margin-bottom: 1.5rem;
+}
+
+.result-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    background: var(--color-success-bg);
+    color: var(--color-success);
+}
+
+/* Sur l'editeur, la barre de l'editeur prend la place de la navigation
+   collante (sinon les deux se superposent). */
+.editor-body .nav {
+    position: static;
+}
+
+/* L'attribut hidden doit toujours l'emporter, y compris sur les boutons
+   (la regle generique `button { display: inline-block }` l'annulait). */
+[hidden] {
+    display: none !important;
+}
+
+/* Boutons de la barre de mise en forme : icones Quill sur fond neutre
+   (sinon le style generique des boutons les rend noirs). */
+.editor-toolbar.ql-toolbar.ql-snow button {
+    background: transparent;
+    transform: none;
+    transition: none;
+}
+
+.editor-toolbar.ql-toolbar.ql-snow button.ql-active {
+    background: #ececec;
+}
+
+/* Dans l'editeur, Quill dessine deja la puce (span .ql-ui) : on retire
+   celle ajoutee pour l'apercu/PDF, sinon elle apparait en double. */
+.ql-editor li[data-list]::before {
+    content: none;
+}
+
+/* ===================== Tableau de bord (admin/index.php) ===================== */
+
+.container--dashboard {
+    max-width: 1080px;
+}
+
+.dash-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.dash-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1.25rem;
+    color: inherit;
+    text-decoration: none;
+}
+
+.dash-stat--link {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dash-stat--link:hover {
+    border-color: #d4d4d4;
+    box-shadow: var(--shadow-md);
+}
+
+.dash-stat__label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--color-muted);
+}
+
+.dash-stat__value {
+    font-size: 1.6rem;
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-status--ok {
+    color: var(--color-success);
+}
+
+.dash-status--warn {
+    color: #a35200;
+}
+
+.dash-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+}
+
+.dash-panel {
+    padding: 1.25rem 1.25rem 1rem;
+}
+
+.dash-panel h2 {
+    font-size: 0.95rem;
+    font-weight: 600;
+    margin: 0 0 1rem;
+}
+
+.dash-panel h2 .muted {
+    font-weight: 400;
+}
+
+/* Colonnes : documents par mois */
+
+.dash-columns {
+    display: flex;
+    gap: 2px;
+    height: 180px;
+}
+
+.dash-columns__col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    border-radius: var(--radius-sm);
+    padding-top: 0.25rem;
+}
+
+.dash-columns__col:hover {
+    background: var(--color-canvas);
+}
+
+.dash-columns__value {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    min-height: 1.25rem;
+}
+
+.dash-columns__track {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.dash-columns__bar {
+    display: block;
+    width: 60%;
+    max-width: 36px;
+    background: var(--color-primary);
+    border-radius: 4px 4px 0 0;
+}
+
+.dash-columns__label {
+    font-size: 0.75rem;
+    color: var(--color-muted);
+    padding-top: 0.4rem;
+    white-space: nowrap;
+}
+
+/* Barres horizontales : par client */
+
+.dash-bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.dash-bars li {
+    display: grid;
+    grid-template-columns: 8.5rem 1fr 2rem;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+}
+
+.dash-bars__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dash-bars__track {
+    height: 10px;
+}
+
+.dash-bars__bar {
+    display: block;
+    height: 100%;
+    min-width: 4px;
+    background: var(--color-primary);
+    border-radius: 0 4px 4px 0;
+}
+
+.dash-bars__value {
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Listes : a finaliser, derniers documents */
+
+.dash-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.dash-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.875rem;
+}
+
+.dash-list li:last-child {
+    border-bottom: none;
+}
+
+.dash-list li > div {
+    min-width: 0;
+}
+
+.dash-list .muted {
+    display: block;
+    font-size: 0.8125rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.dash-list a,
+.dash-more a {
+    color: var(--color-fg);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.dash-tag {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0 0.4rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    color: var(--color-muted);
+    vertical-align: 1px;
+}
+
+.dash-tag--warn {
+    color: #a35200;
+    border-color: #fde68a;
+    background: #fffbeb;
+}
+
+.dash-more {
+    margin: 0.75rem 0 0;
+    font-size: 0.875rem;
+}
+
+@media (min-width: 768px) {
+    .dash-stat__value {
+        font-size: 2rem;
+    }
+
+    .dash-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    .dash-stats {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+/* ===================== Tableaux (historique, utilisateurs) =====================
+   Mobile : chaque ligne devient une fiche, l'intitule de colonne est repris
+   devant chaque valeur (data-label). Tableau classique des 1200px. */
+
+.table-cards thead {
+    display: none;
+}
+
+.table-cards,
+.table-cards tbody,
+.table-cards tr,
+.table-cards td {
+    display: block;
+}
+
+.table-cards tr {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.table-cards tr:last-child {
+    border-bottom: none;
+}
+
+.table-cards td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.2rem 0;
+    border: none;
+    white-space: normal;
+    text-align: right;
+}
+
+.table-cards td::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+    text-align: left;
+    flex: none;
+}
+
+.table-cards td[data-label=""]::before {
+    content: none;
+}
+
+.table-cards td.table-cards__title {
+    font-weight: 600;
+    text-align: left;
+    padding-bottom: 0.35rem;
+}
+
+.table-cards td.table-cards__actions {
+    justify-content: flex-start;
+    gap: 1.25rem;
+    padding-top: 0.5rem;
+}
+
+@media (min-width: 1200px) {
+    .table-cards {
+        display: table;
+    }
+
+    .table-cards thead {
+        display: table-header-group;
+    }
+
+    .table-cards tbody {
+        display: table-row-group;
+    }
+
+    .table-cards tr {
+        display: table-row;
+        padding: 0;
+    }
+
+    .table-cards td {
+        display: table-cell;
+        padding: 0.65rem 0.75rem;
+        border-bottom: 1px solid var(--color-border);
+        white-space: nowrap;
+        text-align: left;
+    }
+
+    .table-cards tr:last-child td {
+        border-bottom: none;
+    }
+
+    .table-cards td::before {
+        content: none;
+    }
+
+    .table-cards td.table-cards__title {
+        font-weight: 400;
+        padding-bottom: 0.65rem;
+    }
+
+    .table-cards td.table-cards__actions {
+        padding-top: 0.65rem;
+    }
+
+    /* Les libelles longs passent a la ligne plutot que de pousser le
+       tableau hors de l'ecran. */
+    .table-cards td.table-cards__wrap {
+        white-space: normal;
+        min-width: 10rem;
+    }
+
+    .table-cards td.table-cards__actions a + a {
+        margin-left: 0.9rem;
+    }
+}
+
+.table-cards a {
+    color: var(--color-fg);
+    font-weight: 500;
+}
+
+/* ===================== Personnalisation (admin/reglages.php) ===================== */
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.nav-logo {
+    display: block;
+    max-height: 28px;
+    max-width: 160px;
+    width: auto;
+}
+
+.login-logo {
+    display: block;
+    max-height: 64px;
+    max-width: 220px;
+    margin: 0 auto 1.5rem;
+}
+
+.settings-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.settings-section {
+    padding: 1.25rem;
+}
+
+.settings-section h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+}
+
+.settings-section > .muted {
+    margin-bottom: 0.9rem;
+}
+
+.settings-section input[type="text"] {
+    margin: 0;
+}
+
+.settings-image {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.settings-image__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-canvas);
+}
+
+.settings-image__preview--logo {
+    height: 88px;
+    padding: 0.75rem;
+}
+
+.settings-image__preview--icon {
+    width: 64px;
+    height: 64px;
+}
+
+.settings-image__preview img {
+    max-height: 100%;
+    max-width: 100%;
+}
+
+.settings-image__actions input[type="file"] {
+    font-size: 0.875rem;
+    max-width: 100%;
+}
+
+.settings-image__actions .checkbox-field {
+    margin: 0.6rem 0 0;
+    font-weight: 400;
+    font-size: 0.875rem;
+}
+
+.swatches {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+button.swatch {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border-radius: 999px;
+    border: 2px solid var(--color-bg);
+    box-shadow: 0 0 0 1px var(--color-border);
+}
+
+button.swatch.is-selected {
+    box-shadow: 0 0 0 2px var(--color-fg);
+}
+
+.swatch-custom {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0 0.25rem;
+    font-size: 0.875rem;
+    font-weight: 400;
+    cursor: pointer;
+}
+
+.swatch-custom input[type="color"] {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+}
+
+.accent-preview {
+    margin-top: 1rem;
+}
+
+.accent-preview .button {
+    width: auto;
+    cursor: default;
+}
+
+@media (min-width: 640px) {
+    .settings-image {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .settings-image__preview--logo {
+        width: 240px;
+        flex: none;
+    }
+
+    .settings-submit {
+        width: auto;
+        align-self: flex-end;
+        padding-left: 2rem;
+        padding-right: 2rem;
+    }
+}
+
+/* ===================== Installeur (install.php) ===================== */
+
+.container--install {
+    max-width: 560px;
+}
+
+.install-brand {
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.container--install h2 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 1.75rem 0 0.75rem;
+}
+
+.container--install h3 {
+    font-size: 0.875rem;
+    font-weight: 600;
+    margin: 1.5rem 0 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.install-checks {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+    font-size: 0.875rem;
+}
+
+.install-check {
+    display: flex;
+    gap: 0.6rem;
+    padding: 0.4rem 0;
+}
+
+.install-check small {
+    display: block;
+    color: var(--color-muted);
+    font-size: 0.8125rem;
+}
+
+.install-check__icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-top: 0.1rem;
+}
+
+.install-check--ok .install-check__icon { background: var(--color-success); }
+.install-check--warning .install-check__icon { background: #d97706; }
+.install-check--error .install-check__icon { background: var(--color-danger); }
+
+.install-smtp {
+    margin: 0.5rem 0 1.25rem;
+    font-size: 0.9rem;
+}
+
+.install-smtp summary {
+    cursor: pointer;
+    font-weight: 500;
+    margin-bottom: 0.75rem;
+}
+
+.install-hint {
+    margin: -0.15rem 0 0.5rem;
+}
+
+.container--install code {
+    font-size: 0.85em;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0 0.3em;
+}
+
+.install-next {
+    padding-left: 1.2rem;
+    font-size: 0.9rem;
+}
+
+.install-next li {
+    margin-bottom: 0.35rem;
+}
+
+/* ===================== Aide (aide.php) ===================== */
+
+.help h2 {
+    font-size: 1.15rem;
+    margin: 2.25rem 0 0.75rem;
+    scroll-margin-top: 80px;
+}
+
+.help section {
+    scroll-margin-top: 80px;
+}
+
+.help li {
+    margin-bottom: 0.4rem;
+}
+
+.help-toc ol {
+    margin: 0.5rem 0 0;
+    padding-left: 1.25rem;
+}
+
+.help-toc a,
+.help a {
+    color: var(--color-fg);
+}
+
+.help details {
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.75rem 0;
+}
+
+.help summary {
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.help details p {
+    margin: 0.5rem 0 0;
+}
+
+.help kbd {
+    font-family: inherit;
+    font-size: 0.8125rem;
+    padding: 0 0.35rem;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-bg);
+}
+
+.help code {
+    font-size: 0.875em;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    padding: 0 0.3em;
+}
+
+.help-version {
+    margin-top: 2.5rem;
+    text-align: center;
+}
+
+.page-actions__link {
+    color: var(--color-fg);
+    font-size: 0.875rem;
+    margin-left: auto;
+}
+
+/* Libelles anglais du selecteur de style de l'editeur (Quill les ecrit en CSS). */
+html:lang(en) .ql-snow .ql-picker.ql-header .ql-picker-label::before,
+html:lang(en) .ql-snow .ql-picker.ql-header .ql-picker-item::before {
+    content: "Text";
+}
+
+html:lang(en) .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="1"]::before,
+html:lang(en) .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="1"]::before {
+    content: "Title";
+}
+
+html:lang(en) .ql-snow .ql-picker.ql-header .ql-picker-label[data-value="2"]::before,
+html:lang(en) .ql-snow .ql-picker.ql-header .ql-picker-item[data-value="2"]::before {
+    content: "Subtitle";
+}
+
+/* ===================== Langue (FR / EN) ===================== */
+
+.lang-switch {
+    display: inline-flex;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    overflow: hidden;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.lang-switch a {
+    padding: 0.2rem 0.55rem;
+    color: var(--color-muted);
+    text-decoration: none;
+}
+
+.lang-switch a.is-current {
+    background: var(--color-fg);
+    color: var(--color-bg);
+}
+
+/* ===================== Pages d'authentification ===================== */
+
+.auth {
+    max-width: 460px;
+}
+
+.auth-top {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+}
+
+.auth-brand {
+    font-weight: 700;
+    font-size: 1.25rem;
+    text-align: center;
+    margin-bottom: 1.25rem;
+}
+
+.auth h1 {
+    font-size: 1.3rem;
+    margin-bottom: 0.75rem;
+}
+
+.auth-subtitle {
+    font-size: 1rem;
+    margin: 1.25rem 0 0.5rem;
+}
+
+.auth-link {
+    margin: 1rem 0 0;
+    text-align: center;
+    font-size: 0.875rem;
+}
+
+.auth-link a {
+    color: var(--color-muted);
+}
+
+.otp-input {
+    font-size: 1.4rem;
+    letter-spacing: 0.3em;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.setup-steps {
+    padding-left: 1.2rem;
+    font-size: 0.9rem;
+}
+
+.setup-steps li {
+    margin-bottom: 0.75rem;
+}
+
+.qr {
+    width: 200px;
+    height: 200px;
+    margin: 0.75rem 0;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.qr svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.qr-manual {
+    font-size: 0.875rem;
+}
+
+.qr-manual summary {
+    cursor: pointer;
+    color: var(--color-muted);
+}
+
+.secret {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+    letter-spacing: 0.05em;
+    word-break: break-all;
+}
+
+.recovery-codes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem 1rem;
+    list-style: none;
+    padding: 0.9rem;
+    margin: 0 0 1rem;
+    background: var(--color-canvas);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.recovery-codes code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.95rem;
+}
+
+/* ===================== Utilisateurs, compte, reglages ===================== */
+
+.section-title {
+    font-size: 1.05rem;
+    margin: 2rem 0 0.75rem;
+}
+
+.inline-form {
+    display: inline-flex;
+    gap: 1rem;
+    margin: 0;
+}
+
+button.link-button {
+    width: auto;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--color-fg);
+    font-weight: 500;
+    font-size: inherit;
+    text-decoration: underline;
+}
+
+button.link-button:hover {
+    background: none;
+}
+
+.link-fallback {
+    margin-bottom: 1rem;
+    font-size: 0.875rem;
+}
+
+.link-fallback summary {
+    cursor: pointer;
+    color: var(--color-muted);
+    margin-bottom: 0.5rem;
+}
+
+.link-fallback input {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.8rem;
+}
+
+.user-actions {
+    margin: 1.5rem 0;
+}
+
+.user-actions h2 {
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+}
+
+.user-actions form {
+    margin-top: 0.75rem;
+}
+
+.inline-settings {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.inline-settings select,
+.inline-settings .button,
+.inline-settings button {
+    width: auto;
+    margin: 0;
+}
+
+.tabs {
+    display: flex;
+    gap: 0.25rem;
+    margin: -0.5rem 0 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+}
+
+.tabs a {
+    padding: 0.6rem 0.9rem;
+    color: var(--color-muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+}
+
+.tabs a[aria-current="page"] {
+    color: var(--color-fg);
+    border-bottom-color: var(--color-primary);
+}
+
+.update-box {
+    padding: 1rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-canvas);
+}
+
+.update-box button {
+    width: auto;
+}
+
+.release-notes {
+    max-height: 220px;
+    overflow: auto;
+    padding: 0.75rem;
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.settings-section form button {
+    width: auto;
+}
+
+.prefill-note {
+    padding: 0.6rem 0.8rem;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+    background: var(--color-canvas);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.prefill-note a {
+    color: var(--color-fg);
+    margin-left: 0.4rem;
+}
+
+.nav-lang {
+    align-self: flex-start;
+}
+
+@media (min-width: 1024px) {
+    .nav-lang {
+        align-self: center;
+    }
+}
+
+.install-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.install-top .install-brand {
+    margin: 0;
+}
+
+/* Tableau de bord : nouvelle version disponible. */
+.update-notice {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.25rem 1rem;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1.1rem;
+    border: 1px solid var(--color-success-border);
+    border-radius: var(--radius);
+    background: var(--color-success-bg);
+    color: var(--color-success);
+    text-decoration: none;
+}
+
+.update-notice:hover span {
+    text-decoration: underline;
+}

@@ -1,0 +1,9 @@
+# Filet de securite si ce dossier se retrouve, par contrainte d'hebergement,
+# sous la racine web publique. Dans le cas ideal, storage/ est place en dehors
+# du document root (voir README) et ce fichier n'est jamais servi.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>

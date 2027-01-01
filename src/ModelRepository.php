@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Belsign;
+
+/**
+ * Acces aux modeles d'autorisation. content est du HTML brut (produit
+ * par l'editeur riche, voir ContentRenderer) ; fields_definition est du
+ * JSON decode ici pour que le reste de l'application manipule un
+ * tableau PHP.
+ */
+final class ModelRepository
+{
+    public static function active(): array
+    {
+        $stmt = Db::connection()->query(
+            'SELECT * FROM models WHERE active = 1 ORDER BY name'
+        );
+
+        return array_map([self::class, 'hydrate'], $stmt->fetchAll());
+    }
+
+    public static function all(): array
+    {
+        $stmt = Db::connection()->query('SELECT * FROM models ORDER BY name');
+
+        return array_map([self::class, 'hydrate'], $stmt->fetchAll());
+    }
+
+    public static function find(int $id): ?array
+    {
+        $stmt = Db::connection()->prepare('SELECT * FROM models WHERE id = ?');
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+
+        return $row ? self::hydrate($row) : null;
+    }
+
+    public static function findBySlug(string $slug): ?array
+    {
+        $stmt = Db::connection()->prepare(
+            'SELECT * FROM models WHERE slug = ? AND active = 1'
+        );
+        $stmt->execute([$slug]);
+        $row = $stmt->fetch();
+
+        return $row ? self::hydrate($row) : null;
+    }
+
+    public static function slugExists(string $slug): bool
+    {
+        $stmt = Db::connection()->prepare('SELECT 1 FROM models WHERE slug = ?');
+        $stmt->execute([$slug]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    /**
+     * @param array{name:string,slug:string,description:?string,content:string,
+     *   fields_definition:array,logo_path:?string,active?:int} $data
+     */
+    public static function create(array $data): int
+    {
+        $stmt = Db::connection()->prepare(
+            'INSERT INTO models (name, slug, description, mention, content, fields_definition, logo_path, logo_width, logo_align,
+                minor_enabled, email_copy_signer, email_copy_user, active)
+             VALUES (:name, :slug, :description, :mention, :content, :fields_definition, :logo_path, :logo_width, :logo_align,
+                :minor_enabled, :email_copy_signer, :email_copy_user, :active)'
+        );
+        $stmt->execute([
+            ':name' => $data['name'],
+            ':slug' => $data['slug'],
+            ':description' => $data['description'] ?? null,
+            ':mention' => $data['mention'] ?? null,
+            ':content' => $data['content'],
+            ':fields_definition' => json_encode($data['fields_definition'], JSON_UNESCAPED_UNICODE),
+            ':logo_path' => $data['logo_path'] ?? null,
+            ':logo_width' => $data['logo_width'] ?? null,
+            ':logo_align' => $data['logo_align'] ?? 'left',
+            ':minor_enabled' => (int) ($data['minor_enabled'] ?? 1),
+            ':email_copy_signer' => (int) ($data['email_copy_signer'] ?? 0),
+            ':email_copy_user' => (int) ($data['email_copy_user'] ?? 0),
+            ':active' => $data['active'] ?? 1,
+        ]);
+
+        return (int) Db::connection()->lastInsertId();
+    }
+
+    /**
+     * @param array{name:string,description:?string,content:string,
+     *   fields_definition:array,logo_path:?string,active:int} $data
+     */
+    public static function update(int $id, array $data): void
+    {
+        $stmt = Db::connection()->prepare(
+            "UPDATE models SET
+                name = :name,
+                description = :description,
+                mention = :mention,
+                content = :content,
+                fields_definition = :fields_definition,
+                logo_path = :logo_path,
+                logo_width = :logo_width,
+                logo_align = :logo_align,
+                minor_enabled = :minor_enabled,
+                email_copy_signer = :email_copy_signer,
+                email_copy_user = :email_copy_user,
+                active = :active,
+                updated_at = datetime('now')
+             WHERE id = :id"
+        );
+        $stmt->execute([
+            ':id' => $id,
+            ':name' => $data['name'],
+            ':description' => $data['description'] ?? null,
+            ':mention' => $data['mention'] ?? null,
+            ':content' => $data['content'],
+            ':fields_definition' => json_encode($data['fields_definition'], JSON_UNESCAPED_UNICODE),
+            ':logo_path' => $data['logo_path'] ?? null,
+            ':logo_width' => $data['logo_width'] ?? null,
+            ':logo_align' => $data['logo_align'] ?? 'left',
+            ':minor_enabled' => (int) ($data['minor_enabled'] ?? 1),
+            ':email_copy_signer' => (int) ($data['email_copy_signer'] ?? 0),
+            ':email_copy_user' => (int) ($data['email_copy_user'] ?? 0),
+            ':active' => $data['active'],
+        ]);
+    }
+
+    private static function hydrate(array $row): array
+    {
+        $row['fields_definition'] = json_decode((string) $row['fields_definition'], true) ?? [];
+
+        return $row;
+    }
+}

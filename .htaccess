@@ -1,0 +1,30 @@
+# Utilise uniquement si la racine du site pointe sur ce dossier (cas
+# courant en hebergement mutualise) au lieu de public/ (configuration
+# ideale). Toutes les requetes sont alors servies depuis public/ : les
+# dossiers config/, src/, storage/, vendor/ et scripts/ ne sont jamais
+# accessibles (ils ont en plus chacun leur propre interdiction).
+
+# Pas de directive "Options" : de nombreux hebergements mutualises (dont
+# IONOS) l'interdisent dans .htaccess, ce qui provoque une erreur 500.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    # Indispensable chez certains hebergeurs (IONOS...) : sans base
+    # explicite, le chemin reecrit est mal calcule (erreur 500).
+    RewriteBase /
+    # Jamais deux fois : evite une boucle public/public/... (erreur 500)
+    # meme si public/.htaccess n'a pas ete envoye.
+    RewriteCond %{ENV:REDIRECT_STATUS} ^$
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+# Sans mod_rewrite, on bloque tout plutot que d'exposer les fichiers.
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</IfModule>

@@ -2,6 +2,24 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.1.1] — 2027-01-01
+
+### Nouveautés
+
+- **Nouvelle version signalée sur le tableau de bord** : un lien mène directement à la mise à jour en un clic (Réglages > Sauvegarde et mises à jour).
+- **Le code source est public** sur [GitHub](https://github.com/belprod/belsign).
+
+### Sécurité
+
+- Mise à jour de deux bibliothèques embarquées qui faisaient l'objet d'avis de sécurité : PHPMailer 7.5.3 (envoi des emails) et html5-php 2.15.1 (génération des PDF).
+
+### Corrigé
+
+- Export groupé : plus d'avertissements dans le journal d'erreurs avec PHP 8.4 et plus récent.
+- Vérification des mises à jour : si GitHub est injoignable, les pages ne restent plus en attente à chaque affichage.
+- Signatures, logos et mises à jour : retrait de fonctions dépréciées par PHP 8.5.
+- Mise à jour en un clic sur les hébergements sans l'extension curl : la réponse de GitHub est maintenant correctement reconnue.
+
 ## [1.1.0] — 2026-11-16
 
 ### Nouveautés

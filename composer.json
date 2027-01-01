@@ -1,0 +1,21 @@
+{
+    "name": "belprod/belsign",
+    "description": "Application de remplissage et signature d'autorisations de tournage",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*",
+        "ext-pdo_sqlite": "*",
+        "ext-mbstring": "*",
+        "ext-intl": "*",
+        "ext-gd": "*",
+        "dompdf/dompdf": "^3.0",
+        "phpmailer/phpmailer": "^7.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Belsign\\": "src/"
+        }
+    }
+}

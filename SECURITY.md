@@ -2,11 +2,12 @@
 
 ## Versions maintenues
 
-Les correctifs de sécurité sont publiés pour la **dernière version** de Belsign. Mettez toujours à jour vers la version la plus récente : envoyez simplement la nouvelle archive par FTP, la base se met à jour automatiquement.
+Les correctifs de sécurité sont publiés pour la **dernière version** de Belsign. Mettez toujours à jour vers la version la plus récente : en un clic depuis le back-office (Réglages > Sauvegarde et mises à jour), ou en envoyant la nouvelle archive par FTP.
 
 | Version | Correctifs de sécurité |
 |---|---|
-| 1.0.x | ✅ |
+| 1.1.x | ✅ |
+| 1.0.x | Mettez à jour vers la 1.1.x |
 
 ## Signaler une faille
 

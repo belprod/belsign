@@ -1,4 +1,14 @@
 .DS_Store
-/build/
+/vendor/
+/dist/
+/config/.env
+/storage/*
+!/storage/.htaccess
+!/storage/logs/
+!/storage/pdfs/
+!/storage/temp/
+!/storage/uploads/
+/storage/*/*
+!/storage/*/.gitkeep
 *.zip
 *.sha256

@@ -1,0 +1,32 @@
+# Ce dossier est le seul cense etre expose publiquement.
+
+# Arrete ici les reecritures du .htaccess parent (cas ou la racine du
+# site est le dossier de l'application) : evite une boucle public/public/.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+</IfModule>
+
+# Pas de directive "Options" (ex. -Indexes) : de nombreux hebergements
+# mutualises (dont IONOS) l'interdisent dans .htaccess, ce qui provoque
+# une erreur 500 sur tout le site. Les dossiers sans page d'index
+# contiennent un index.html vide pour ne jamais etre listes.
+
+# Filet de securite si un fichier sensible (.env, .git, etc.) se
+# retrouvait par erreur copie dans ce dossier.
+<FilesMatch "^\.">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Les pages PHP envoient elles-memes leurs en-tetes de securite (voir
+# src/bootstrap.php) ; ceux-ci ne concernent que les fichiers statiques.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|png|jpe?g|gif|webp|svg|ico|woff2?)$">
+        Header always set X-Content-Type-Options "nosniff"
+        Header always set X-Frame-Options "SAMEORIGIN"
+    </FilesMatch>
+</IfModule>

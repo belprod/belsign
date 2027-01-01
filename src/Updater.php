@@ -1,0 +1,282 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Belsign;
+
+use FilesystemIterator;
+use RecursiveDirectoryIterator;
+use RecursiveIteratorIterator;
+use RuntimeException;
+use ZipArchive;
+
+/**
+ * Mise a jour en un clic depuis les versions publiees sur GitHub.
+ *
+ * Etapes : telechargement de l'archive et de son empreinte SHA-256,
+ * verification, extraction et controle du contenu, sauvegarde complete
+ * des donnees, puis remplacement des fichiers de l'application. Ne
+ * touche jamais a config/.env ni a storage/. La base est mise a niveau
+ * automatiquement au chargement suivant (Migrator).
+ */
+final class Updater
+{
+    private const CACHE_HOURS = 6;
+
+    public static function repo(): string
+    {
+        $repo = (string) config('app.update_repo', 'belprod/belsign');
+
+        return preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo) === 1 ? $repo : 'belprod/belsign';
+    }
+
+    /**
+     * Derniere version publiee (mise en cache quelques heures).
+     *
+     * @return array{version:string,zip:string,sha:string,notes:string,url:string,checked_at:int}|null
+     */
+    public static function latest(bool $force = false, int $timeout = 10): ?array
+    {
+        $cached = json_decode((string) Settings::get('update_check', ''), true);
+
+        if (!$force && is_array($cached) && time() - (int) ($cached['checked_at'] ?? 0) < self::CACHE_HOURS * 3600) {
+            return $cached['version'] ?? null ? $cached : null;
+        }
+
+        $release = json_decode((string) self::http('https://api.github.com/repos/' . self::repo() . '/releases/latest', $timeout), true);
+
+        if (!is_array($release) || !isset($release['tag_name'])) {
+            // Echec memorise aussi : sans cela, chaque page attendrait de
+            // nouveau la reponse d'un GitHub injoignable.
+            Settings::set('update_check', (string) json_encode(['version' => null, 'checked_at' => time()]));
+
+            return null;
+        }
+
+        $version = ltrim((string) $release['tag_name'], 'v');
+        $assets = [];
+
+        foreach ((array) ($release['assets'] ?? []) as $asset) {
+            $assets[(string) $asset['name']] = (string) $asset['browser_download_url'];
+        }
+
+        $zipName = 'belsign-' . $version . '.zip';
+        $info = [
+            'version' => $version,
+            'zip' => $assets[$zipName] ?? '',
+            'sha' => $assets[$zipName . '.sha256'] ?? '',
+            'notes' => mb_substr((string) ($release['body'] ?? ''), 0, 4000),
+            'url' => (string) ($release['html_url'] ?? ''),
+            'checked_at' => time(),
+        ];
+        Settings::set('update_check', (string) json_encode($info));
+
+        return $info;
+    }
+
+    public static function isNewer(?array $latest): bool
+    {
+        return $latest !== null
+            && preg_match('/^\d+\.\d+\.\d+$/', $latest['version']) === 1
+            && version_compare($latest['version'], BELSIGN_VERSION, '>');
+    }
+
+    /** Raisons empechant la mise a jour automatique sur cet hebergement. */
+    public static function problems(): array
+    {
+        $problems = [];
+
+        if (!class_exists(ZipArchive::class)) {
+            $problems[] = t('L\'extension PHP zip est absente : mettez à jour par FTP.');
+        }
+
+        if (!function_exists('curl_init') && !filter_var(ini_get('allow_url_fopen'), FILTER_VALIDATE_BOOL)) {
+            $problems[] = t('Le serveur ne peut pas télécharger de fichiers (ni curl ni allow_url_fopen).');
+        }
+
+        foreach (['', 'public', 'src', 'vendor', 'scripts', 'config'] as $dir) {
+            if (!is_writable(self::root() . ($dir !== '' ? '/' . $dir : ''))) {
+                $problems[] = t('Le dossier {dossier} n\'est pas accessible en écriture.', ['dossier' => ($dir !== '' ? $dir : '.') . '/']);
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return array{version:string,backup:string,files:int}
+     */
+    public static function apply(array $latest): array
+    {
+        if (!self::isNewer($latest) || $latest['zip'] === '' || $latest['sha'] === '') {
+            throw new RuntimeException(t('Aucune mise à jour applicable.'));
+        }
+
+        // Uniquement les fichiers des versions du depot officiel.
+        $prefix = 'https://github.com/' . self::repo() . '/releases/download/';
+
+        if (!str_starts_with($latest['zip'], $prefix) || !str_starts_with($latest['sha'], $prefix)) {
+            throw new RuntimeException(t('Adresse de téléchargement inattendue.'));
+        }
+
+        if (($problems = self::problems()) !== []) {
+            throw new RuntimeException(implode(' ', $problems));
+        }
+
+        @set_time_limit(300);
+        $version = $latest['version'];
+        $temp = rtrim((string) config('storage.path'), '/') . '/temp/update-' . $version . '-' . bin2hex(random_bytes(4));
+        $zipFile = $temp . '.zip';
+
+        try {
+            // 1. Telechargement et verification de l'empreinte.
+            $expected = strtolower(substr(trim((string) self::http($latest['sha'], 30)), 0, 64));
+            $content = self::http($latest['zip'], 120);
+
+            if (preg_match('/^[a-f0-9]{64}$/', $expected) !== 1 || $content === null || !hash_equals($expected, hash('sha256', $content))) {
+                throw new RuntimeException(t('L\'archive téléchargée est incomplète ou altérée (empreinte SHA-256 différente).'));
+            }
+
+            file_put_contents($zipFile, $content);
+            unset($content);
+
+            // 2. Extraction et controle du contenu.
+            $zip = new ZipArchive();
+
+            if ($zip->open($zipFile) !== true || !$zip->extractTo($temp)) {
+                throw new RuntimeException(t('Impossible d\'extraire l\'archive.'));
+            }
+
+            $zip->close();
+            $source = $temp . '/belsign-' . $version;
+
+            if (trim((string) @file_get_contents($source . '/VERSION')) !== $version || !is_file($source . '/src/bootstrap.php') || !is_file($source . '/public/index.php')) {
+                throw new RuntimeException(t('Le contenu de l\'archive est inattendu.'));
+            }
+
+            // 3. Sauvegarde complete avant de toucher aux fichiers.
+            $backup = Backup::create();
+
+            // 4. Remplacement des fichiers (jamais config/.env ni storage/).
+            $count = self::copyTree($source, self::root());
+        } finally {
+            @unlink($zipFile);
+            self::removeTree($temp);
+        }
+
+        Settings::set('update_check', null);
+
+        if (function_exists('opcache_reset')) {
+            @opcache_reset();
+        }
+
+        return ['version' => $version, 'backup' => basename($backup['path']), 'files' => $count];
+    }
+
+    private static function root(): string
+    {
+        return (string) realpath(__DIR__ . '/..');
+    }
+
+    private static function copyTree(string $source, string $target): int
+    {
+        $count = 0;
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($source, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::SELF_FIRST
+        );
+
+        foreach ($iterator as $item) {
+            $relative = substr($item->getPathname(), strlen($source) + 1);
+
+            if ($relative === 'storage' || str_starts_with($relative, 'storage/') || $relative === 'config/.env') {
+                continue;
+            }
+
+            $destination = $target . '/' . $relative;
+
+            if ($item->isDir()) {
+                if (!is_dir($destination) && !mkdir($destination, 0775, true)) {
+                    throw new RuntimeException(t('Impossible de créer {dossier}.', ['dossier' => $relative]));
+                }
+
+                continue;
+            }
+
+            // Ecriture dans un fichier temporaire puis renommage : un fichier
+            // n'est jamais lu a moitie ecrit.
+            $tmp = $destination . '.update-tmp';
+
+            if (!copy($item->getPathname(), $tmp) || !rename($tmp, $destination)) {
+                @unlink($tmp);
+                throw new RuntimeException(t('Impossible de remplacer {fichier}.', ['fichier' => $relative]));
+            }
+
+            $count++;
+        }
+
+        return $count;
+    }
+
+    private static function removeTree(string $dir): void
+    {
+        if (!is_dir($dir)) {
+            return;
+        }
+
+        $iterator = new RecursiveIteratorIterator(
+            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST
+        );
+
+        foreach ($iterator as $item) {
+            $item->isDir() ? @rmdir($item->getPathname()) : @unlink($item->getPathname());
+        }
+
+        @rmdir($dir);
+    }
+
+    private static function http(string $url, int $timeout): ?string
+    {
+        $headers = ['User-Agent: Belsign-Updater/' . BELSIGN_VERSION, 'Accept: application/vnd.github+json, application/octet-stream'];
+
+        if (function_exists('curl_init')) {
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_MAXREDIRS => 5,
+                CURLOPT_TIMEOUT => $timeout,
+                CURLOPT_CONNECTTIMEOUT => 10,
+                CURLOPT_HTTPHEADER => $headers,
+                CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
+                CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
+            ]);
+            $body = curl_exec($ch);
+            $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+
+            return is_string($body) && $status === 200 ? $body : null;
+        }
+
+        $context = stream_context_create(['http' => ['timeout' => $timeout, 'header' => implode("\r\n", $headers), 'follow_location' => 1, 'ignore_errors' => true]]);
+        $stream = @fopen($url, 'r', false, $context);
+
+        if ($stream === false) {
+            return null;
+        }
+
+        $body = stream_get_contents($stream);
+        $status = 0;
+
+        // Apres une redirection, seule la derniere ligne de statut compte.
+        foreach ((array) (stream_get_meta_data($stream)['wrapper_data'] ?? []) as $header) {
+            if (preg_match('#^HTTP/\S+\s+(\d{3})#', (string) $header, $m) === 1) {
+                $status = (int) $m[1];
+            }
+        }
+
+        fclose($stream);
+
+        return is_string($body) && $status === 200 ? $body : null;
+    }
+}

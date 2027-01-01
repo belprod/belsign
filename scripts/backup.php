@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Sauvegarde complete des donnees : base SQLite, PDF signes, signatures
+ * et logos, dans une seule archive datee sous storage/backups/.
+ *
+ *   php scripts/backup.php
+ *
+ * La base est copiee via "VACUUM INTO" (copie coherente meme si
+ * l'application est en cours d'utilisation, contrairement a une simple
+ * copie du fichier). Les N archives les plus recentes sont conservees
+ * (BACKUP_KEEP, 30 par defaut), les plus anciennes sont supprimees.
+ *
+ * Restauration : voir README, section "Restaurer une sauvegarde".
+ */
+
+// Verifie avant tout chargement (session, migration...).
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit('Ce script ne peut etre execute qu en ligne de commande.');
+}
+
+require_once __DIR__ . '/../src/bootstrap.php';
+
+use Belsign\Backup;
+
+$backup = Backup::create(max(1, (int) (getenv('BACKUP_KEEP') ?: 30)));
+
+printf("Sauvegarde creee : %s (%d fichiers, %.1f Mo)\n", $backup['path'], $backup['files'], filesize($backup['path']) / 1048576);

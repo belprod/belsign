@@ -9,6 +9,7 @@ Les changements notables de chaque version. Format inspiré de [Keep a Changelog
 - **Importer le PDF du client comme modèle** : nouveau point de départ à la création d'un modèle.
   - Le texte, les titres, les listes et le logo sont repris, et les champs et signatures reconnus sont placés automatiquement.
   - Le PDF d'origine s'affiche à côté du résultat, avec la liste des points à vérifier.
+  - Sont signalés à l'écran : les zones à remplir non reconnues, les mots déjà inscrits sur les pointillés, une date ou un lieu demandés à plusieurs endroits, et la partie réservée aux mineurs.
   - La lecture se fait dans le navigateur : le PDF n'est envoyé nulle part.
   - Les documents scannés, qui ne contiennent pas de texte, ne sont pas pris en charge.
 

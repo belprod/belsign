@@ -513,4 +513,7 @@ return [
     'Cases à cocher laissées en texte : elles ne pourront pas être cochées.' => 'Checkboxes left as text: they cannot be ticked.',
     'Certains caractères du PDF sont illisibles : corrigez-les dans le texte.' => 'Some characters in the PDF are unreadable: correct them in the text.',
     'Une partie du texte n\'a peut-être pas été reprise : comparez attentivement avec le PDF.' => 'Some of the text may not have been picked up: compare carefully with the PDF.',
+    'Déjà rempli dans le PDF, repris dans le texte : « {texte} »' => 'Already filled in on the PDF, kept in the text: "{texte}"',
+    'Une même date ou un même lieu revient à plusieurs endroits : la valeur saisie sera identique partout.' => 'The same date or place appears in several spots: the value entered will be identical everywhere.',
+    'Belsign lit uniquement les PDF : ouvrez ce document et exportez-le en PDF.' => 'Belsign only reads PDFs: open this document and export it as a PDF.',
 ];

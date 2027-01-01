@@ -16,6 +16,8 @@ const MAX_PAGES = 30;
 // Zone a remplir venant d'un formulaire PDF (caracteres a usage prive).
 const BLANK = '\uE000';
 const SIGN = '\uE001';
+// Fin d'un mot deja ecrit sur une ligne de pointilles.
+const FILLED = '\uE002';
 
 // ---------- Lecture du PDF ----------
 
@@ -26,6 +28,8 @@ export class ImportError extends Error {
 export async function readPdf(file) {
     const pdfjs = await import('../vendor/pdfjs/pdf.min.js');
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.js', import.meta.url).href;
+
+    if (/\.(pages|docx?|odt|rtf)$/i.test(file.name || '')) { throw new ImportError('format'); }
 
     let pdf;
     try {
@@ -185,7 +189,9 @@ function pageRows(page) {
             const first = segs.shift();
             segs[0] = { x0: first.x0, x1: segs[0].x1, text: first.text + ' ' + segs[0].text, runs: first.runs.concat([{ str: ' ' }], segs[0].runs) };
         }
-        return { y: row.y, size: row.size, segs: segs };
+        // Taille du texte lui-meme : une puce est souvent plus grosse.
+        const main = row.items.slice().sort((a, b) => letterCount(b.str) - letterCount(a.str))[0];
+        return { y: row.y, size: letterCount(main.str) ? main.size : row.size, segs: segs };
     }).filter((r) => r.segs.length);
 }
 
@@ -249,11 +255,29 @@ function toLines(page, pageIndex, report) {
     }
 
     lines.forEach((l) => {
+        unfill(l, report);
         l.text = l.runs.map((r) => r.str).join('');
         const inked = l.runs.filter((r) => r.str.trim());
         l.bold = inked.length > 0 && inked.every((r) => r.bold);
     });
     return lines;
+}
+
+/**
+ * Mot deja ecrit par-dessus une ligne de pointilles ("....communication....",
+ * parfois entremele : "..c..om..m..") : on garde le mot seul.
+ */
+function unfill(l, report) {
+    const text = l.runs.map((r) => r.str).join('');
+    if (!/^\s*[._…]{4,}.*[._…]{4,}\s*$/.test(text.replace(/…/g, '...'))) { return; }
+
+    const dots = /…|_|\.(?=[\s.…_])|(?<=[\s.…_])\./g;
+    const word = text.replace(dots, '').trim();
+    if (!/^[\p{L}'’-]{4,30}[.,;]?$/u.test(word) || matchLabel(plain(word), '')) { return; }
+
+    report.prefilled.push(word);
+    report.dropped += text.match(dots).join('');
+    l.runs = [{ str: word + FILLED, bold: false, italic: false }];
 }
 
 /** En-tetes et pieds de page repetes, numeros de page. */
@@ -277,9 +301,9 @@ function dropRepeated(lines, pageCount, report) {
 
 // ---------- Paragraphes ----------
 
-const BULLET = /^\s*[\u2022\u25cf\u25aa\u25ab\u25a0\u25cb\u25e6\u2043\u2023\u27a2\u2713\u2714\uf0b7\uf0a7\uf0d8\uf0fc\u00b7\-\u2013\u2014*]\s+(?=\S)/;
+const BULLET = /^\s*[\u0000-\u0008\u000e-\u001f\u007f\u2022\u25cf\u25aa\u25ab\u25a0\u25cb\u25e6\u2043\u2023\u27a2\u2713\u2714\uf0b7\uf0a7\uf0d8\uf0fc\u00b7\-\u2013\u2014*]\s+(?=\S)/; // eslint-disable-line no-control-regex
 const ENDS_BLANK = /([._…\uE000]\s*){3,}$|\uE000\s*$/;
-const ONLY_BLANK = /^[\s._…\uE000]+$/;
+const ONLY_BLANK = /^(?=.*[._…\uE000])[\s._…\uE000;,]+$/;
 
 function toParagraphs(lines) {
     const blocks = {};
@@ -297,12 +321,16 @@ function toParagraphs(lines) {
     });
     const spacing = median(ratios, 0.25) || 1.3;
 
+    const usual = median(lines.map((l) => l.size));
+
     lines.forEach((l) => {
         const b = blocks[l.block];
         const inLeft = l.x0 - b.left, inRight = b.right - l.x1;
         const middle = (l.x0 + l.x1) / 2;
         const centered = Math.abs(inLeft - inRight) < 12 || Math.abs(middle - l.width / 2) < 6;
-        l.align = inLeft > 2 * l.size && centered && inRight > 2 * l.size ? 'center'
+        // Une ligne presque pleine n'est pas centree : c'est un texte en retrait.
+        const narrow = l.size > 1.2 * usual || l.x1 - l.x0 < (b.right - b.left) * 0.8;
+        l.align = inLeft > 2 * l.size && centered && narrow && inRight > 2 * l.size ? 'center'
             : inLeft > (b.right - b.left) * 0.5 && inRight < 4 * l.size && !l.alone ? 'right' : '';
         l.bullet = BULLET.test(l.text);
     });
@@ -336,21 +364,28 @@ function toParagraphs(lines) {
 }
 
 function breaks(prev, l, para, blocks, spacing) {
-    if (l.bullet || l.alone || prev.alone || Math.abs(l.size - prev.size) > 0.8) { return true; }
+    if (l.bullet || l.alone || prev.alone) { return true; }
     if (ONLY_BLANK.test(l.text)) { return false; }
+    // Canva melange 9 et 10 points dans un meme paragraphe.
+    if (Math.max(l.size, prev.size) > 1.15 * Math.min(l.size, prev.size)) { return true; }
 
     const lower = /^\s*[\p{Ll}(,;]/u.test(l.text);
+    const open = !/[.:;!?]\s*$/.test(prev.text);
     if (ENDS_BLANK.test(prev.text)) { return !lower; }
     // Apres deux-points : nouvelle phrase, ou liste en retrait.
     if (/:\s*$/.test(prev.text) && (!lower || l.x0 - prev.x0 > 1.2 * l.size)) { return true; }
-    if (l.block !== prev.block) { return !(lower && !/[.:;!?]\s*$/.test(prev.text)); }
+    if (l.block !== prev.block) { return !(lower && open); }
+    // Phrase qui continue : minuscule, sans ponctuation finale avant.
+    if (lower && open && l.y - prev.y < Math.min(2.2, 1.9 * spacing) * l.size) { return false; }
     if (l.y - prev.y > 1.3 * spacing * l.size) { return true; }
-    if (l.align !== para.align && (l.align === 'center' || para.align === 'center')) {
-        // La derniere ligne d'un paragraphe centre ou justifie peut varier.
-        if (!(lower && !/[.:;!?]\s*$/.test(prev.text))) { return true; }
-    }
+    if (l.align !== para.align && (l.align === 'center' || para.align === 'center')) { return true; }
     if (l.bold !== prev.bold && !lower) { return true; }
     if (para.align === 'center') { return false; }
+
+    // Ligne presque pleine sans ponctuation forte : la marge de droite peut
+    // etre faussee par une seule ligne plus large que les autres.
+    const b = blocks[l.block];
+    if (open && prev.x1 - b.left > 0.85 * (b.right - b.left)) { return false; }
     if (para.bullet && l.x0 <= para.x0 + 1 && !lower) { return true; }
 
     // Le premier mot aurait tenu sur la ligne precedente : retour voulu.
@@ -403,6 +438,9 @@ const plain = (s) => s.split('').map((c) => (c === '’' ? '\'' : (c.normalize('
 // Libelles precedant une zone a remplir. Le plus proche de la zone gagne.
 const RULES = [
     [/\bsignatures?\b/g, ['@signature']],
+    // Finalite : aucun champ equivalent, la zone est gardee et signalee.
+    [/\b(aux|a des) fins? (de|d')|\bdans le but (de|d')|\bfor the purposes? of\b/g, ['@inconnu']],
+    [/\bautorise,?( par la presente,?)?\s*$/g, ['client']],
     [/\bnoms?\s*(et|\/|,|&|-)\s*prenoms?\b|\bfull name\b/g, ['nom', 'prenom']],
     [/\bprenoms?\s*(et|\/|,|&|-)\s*noms?\b/g, ['prenom', 'nom']],
     [/\bsoussigne\b(\s*\(?e?\)?(\s*\(?s\)?)?)?|\bundersigned\b/g, ['prenom', 'nom']],
@@ -439,16 +477,18 @@ function matchLabel(label, previousKey, strict) {
         }
     });
     if (!best && /(^|[\s,])(a|in)\s*:?\s*$/.test(label) && previousKey === 'date_naissance') { return ['lieu_naissance']; }
-    return best ? best.keys : null;
+    if (!best && previousKey === 'date_autorisation' && /^[\s,]*(a|in|at)\s*:?\s*$/.test(label)) { return ['lieu']; }
+    return best && best.keys[0] !== '@inconnu' ? best.keys : null;
 }
 
 /** Zones a remplir d'un paragraphe : pointilles, soulignes, champs de formulaire, "Nom :" sans rien apres. */
 function findBlanks(text) {
     const found = [];
-    const datePattern = '(?:[._…]\\s?){1,}\\s*\\/\\s*(?:[._…]\\s?){1,}\\s*\\/\\s*(?:[._…]\\s?){1,}';
+    const datePattern = '(?:[._…]\\s?){1,}\\s*\\/\\s*(?:[._…]\\s?){1,}\\s*\\/\\s*(?:(?:20)?\\d{2}\\s?(?:[._…]\\s?)*|(?:[._…]\\s?){1,})';
 
-    for (const m of text.matchAll(new RegExp(datePattern + '|[\\uE000\\uE001]|(?:[._…]\\s?)*[._…]', 'g'))) {
+    for (const m of text.matchAll(new RegExp('\\uE002[\\s._…]*|' + datePattern + '|[\\uE000\\uE001]|(?:[._…]\\s?)*[._…]', 'g'))) {
         const s = m[0];
+        if (s[0] === FILLED) { found.push({ start: m.index, end: m.index + s.length, filled: true }); continue; }
         const weight = (s.match(/[._]/g) || []).length + 3 * (s.match(/…/g) || []).length + 3 * (s.match(/_/g) || []).length;
         const afterColon = /:\s*$/.test(text.slice(0, m.index));
         if (/[\uE000\uE001/]/.test(s) || weight >= 6 || (afterColon && weight >= 2)) {
@@ -464,6 +504,12 @@ function findBlanks(text) {
                 found.push({ start: at, end: at, soft: true });
             }
         }
+        // "Je/nous soussigne(e)(s) :        /" : zones dessinees, pas ecrites.
+        const two = /^(.*soussigne.*:)(\s*\/)\s*$/.exec(plain(text));
+        if (two) {
+            found.push({ start: two[1].length, end: two[1].length, soft: true }, { start: text.length, end: text.length, soft: true });
+        }
+
         // "Fait a      , le" : des espaces en guise de zones a remplir.
         const made = /^(\W*(?:fait|signe) a)(\s*,?\s*)(le\b)?\s*:?\s*$/.exec(plain(text));
         if (made && !found.length) {
@@ -491,15 +537,16 @@ const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, 
 
 export function convert(pages, catalog) {
     const report = {
-        found: [], unknown: [], signatures: [], removed: [], hyphens: [], dropped: '',
+        found: [], unknown: [], signatures: [], removed: [], hyphens: [], prefilled: [], repeated: [], dropped: '',
         minor: false, companySignature: false, columns: false, tables: false, checkboxes: false, garbled: false, complete: true
     };
     const fields = Object.fromEntries(catalog.fields.map((f) => [f.key, f]));
     const signatures = Object.fromEntries(catalog.signatures.map((s) => [s.key, s]));
 
     const all = pages.flatMap((p, i) => toLines(p, i, report));
-    const source = all.map((l) => l.text).join('');
-    report.garbled = (source.match(/[\uFFFD\uE002-\uEFFF]/g) || []).length > source.length * 0.02;
+    // Texte d'origine : y compris les pointilles retires autour d'un mot.
+    const source = all.map((l) => l.text).join('') + report.dropped;
+    report.garbled = (source.match(/[\uFFFD\uE003-\uEFFF]/g) || []).length > source.length * 0.02;
 
     const paras = toParagraphs(dropRepeated(all, pages.length, report));
     const sizes = [];
@@ -515,7 +562,9 @@ export function convert(pages, catalog) {
     let guardian = 1;
     let pending = null;   // signature a poser apres la mention entre parentheses
     let lastKey = '';
+    let previousHadField = false;
     const usedGuardian = new Set();
+    const placed = {};
 
     const flush = () => {
         if (!pending) { return; }
@@ -547,16 +596,22 @@ export function convert(pages, catalog) {
         if (!chars.length) { return; }
         const text = chars.map((c) => c.c).join('');
         const p = plain(text);
-        const heading = para.size >= body * 1.12 && !para.bullet && text.length < 200;
+        const footer = para.lines[0].y > para.lines[0].height * 0.85 && !/signature/.test(p);
+        const heading = para.size >= body * 1.18 && !para.bullet && !footer && !isSignatureLabel(p) && text.length < 200;
 
         if (pending && !/^\s*[("«]/.test(text) && !ONLY_BLANK.test(text)) { flush(); }
+
+        const signed = report.signatures.includes('signataire');
 
         // Passage reserve aux mineurs : s'arrete au titre suivant ou des que
         // le texte reparle de la signature de la personne elle-meme.
         if (MINOR_START.test(p)) {
             minor = true;
-        } else if (minor && (heading || /^\W*(fait|signe|signed|done) (a|at|in)\b/.test(p)
-            || (isSignatureLabel(p) && /modele|interesse|signataire|participant|majeur/.test(p) && !GUARDIAN.test(p)))) {
+        } else if (minor && (heading || (para.align === 'center' && para.lines[0].y > para.lines[0].height * 0.92)
+            // L'encadre des mineurs a souvent ses propres "Fait a" et signature :
+            // on n'en sort que si la personne n'a pas encore signe plus haut.
+            || (!signed && /^\W*(fait|signe|signed|done) (a|at|in)\b/.test(p))
+            || (!signed && isSignatureLabel(p) && /modele|interesse|signataire|participant|majeur/.test(p) && !GUARDIAN.test(p)))) {
             minor = false;
         }
         if (minor) { report.minor = true; }
@@ -564,10 +619,17 @@ export function convert(pages, catalog) {
         const edits = [];
         let from = 0;
         let signHere = false;
+        const afterBlank = previousHadField;
 
         findBlanks(text).forEach((blank) => {
             // "Supports concernes :" qui introduit une liste.
             if (blank.soft && (paras[index + 1] || {}).bullet) { return; }
+            if (blank.filled) {
+                edits.push({ start: blank.start, end: blank.end, keys: [], text: ' ' });
+                from = blank.end;
+                return;
+            }
+
             const label = p.slice(Math.max(from, blank.start - 90), blank.start);
             const bare = label.replace(/[\s,;:()'".-]/g, '') === '';
 
@@ -578,7 +640,7 @@ export function convert(pages, catalog) {
                 return;
             }
             // Lignes de pointilles supplementaires pour le meme champ.
-            if (bare && !blank.soft && lastKey && (from > 0 || ONLY_BLANK.test(text))) {
+            if (bare && !blank.soft && lastKey && (from > 0 || (ONLY_BLANK.test(text) && afterBlank))) {
                 edits.push({ start: blank.start, end: blank.end, keys: [] });
                 from = blank.end;
                 return;
@@ -606,10 +668,16 @@ export function convert(pages, catalog) {
 
             if (keys && keys.every((k) => fields[k])) {
                 edits.push({ start: blank.start, end: blank.end, keys: keys });
+                // Date et lieu du tournage ou de la signature : Belsign n'en a qu'un.
+                if (['date_autorisation', 'lieu'].includes(keys[0]) && !minor) {
+                    (placed[keys[0]] = placed[keys[0]] || []).push(label);
+                    if (placed[keys[0]].length > 1 && !report.repeated.includes(keys[0])) { report.repeated.push(keys[0]); }
+                }
                 keys.forEach((k) => { if (!report.found.includes(k)) { report.found.push(k); } });
                 lastKey = keys[keys.length - 1];
             } else if (!blank.soft) {
-                report.unknown.push(text.slice(Math.max(from, blank.start - 60), blank.start).replace(/[\uE000\uE001]/g, '').trim() || '…');
+                report.unknown.push(text.slice(Math.max(from, blank.start - 60), blank.start)
+                    .replace(blank.start - 60 > from ? /^\S*\s/ : '', '').replace(/[\uE000-\uE002]/g, '').trim() || '…');
                 lastKey = '';
                 // Champ de formulaire sans equivalent : visible dans le texte.
                 if (text[blank.start] === BLANK) { edits.push({ start: blank.start, end: blank.end, keys: [], text: '……………' }); }
@@ -633,7 +701,8 @@ export function convert(pages, catalog) {
                 style('');
                 if (e.keys.length && /[^\s(]$/.test(html)) { html += ' '; }
                 html += e.keys.map((k) => '<span class="var-chip" data-key="' + k + '">' + esc(fields[k].label) + '</span>').join(' ') + (e.text || '');
-                if (e.keys.length && e.start === e.end && i < chars.length && !/[\s,.;)]/.test(chars[i].c)) { html += ' '; }
+                const next = (chars[e.end] || { c: ' ' }).c;
+                if (e.keys.length && !/[\s,.;:)\/]/.test(next)) { html += ' '; }
             });
             if (i === chars.length) { break; }
             if (edits.some((e) => i >= e.start && i < e.end)) { report.dropped += chars[i].c; continue; }
@@ -658,6 +727,7 @@ export function convert(pages, catalog) {
             });
         }
 
+        previousHadField = edits.some((e) => e.keys.length && e.end > text.length - 3);
         if (signHere || isSignatureLabel(p)) { askSignature(p); }
     });
     flush();
@@ -674,7 +744,7 @@ export function convert(pages, catalog) {
     }
 
     // Controle : chaque caractere du PDF est dans le texte, ou retire pour une raison connue.
-    const count = (s) => { const m = {}; for (const c of s.replace(/[\s\u00ad\uE000\uE001\u2610\uf0a8\uf06f\u25a1]/g, '')) { m[c] = (m[c] || 0) + 1; } return m; };
+    const count = (s) => { const m = {}; for (const c of s.replace(/[\s\u00ad\uE000-\uE002\u2610\uf0a8\uf06f\u25a1]/g, '')) { m[c] = (m[c] || 0) + 1; } return m; };
     const a = count(source), b = count(kept + report.dropped);
     report.complete = Object.keys(a).every((c) => a[c] === b[c]);
     delete report.dropped;

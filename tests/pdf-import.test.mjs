@@ -95,3 +95,57 @@ test('puces dessinees : liste reconnue par le retrait', () => {
     assert.match(r.html, /<ol><li data-list="bullet">la télévision ;<\/li><li data-list="bullet">internet\.<\/li><\/ol><p>La suite/);
     assert.ok(r.report.complete);
 });
+
+const wide = 'Une ligne de texte assez longue pour fixer la marge de droite de tout le document.';
+
+test('finalite deja ecrite sur les pointilles, meme entremelee', () => {
+    for (const line of ['………… communication. …………', '…………c…om…m…u…n…ic…a…ti…o…n…………']) {
+        const r = run([wide, 'Autorise à exploiter mon image sur les supports visés ci-après, aux fins de', line, dots.repeat(3), wide]);
+        assert.match(r.text, /aux fins de communication\.?\s*Une ligne/);
+        assert.deepEqual([r.report.unknown, r.report.found, r.report.complete], [[], [], true]);
+    }
+});
+
+test('finalite vide : pas confondue avec le support de diffusion', () => {
+    const r = run([wide, 'Autorise à exploiter mon image sur les supports visés ci-après, aux fins de', dots]);
+    assert.deepEqual([r.report.found.length, r.report.unknown.length], [0, 1]);
+});
+
+test('encadre des mineurs avec ses propres « Fait à », date et signature', () => {
+    const own = [`Fait à : ${dots}`, `Le : ${dots}`, 'Signature(s) manuscrite(s) du/des intéressé(e)(s) :'];
+    const r = run([wide, ...own, 'Dans le cas où la personne est mineure :', 'Je/nous soussigné(e)(s) :          /', ...own, '20 avenue du Test'].map((l) => l === '20 avenue du Test' ? [l, { y: 820, x: 250 }] : l));
+    assert.match(r.text, /\{signataire\}Dans le cas.*: \[representant1_prenom\] \[representant1_nom\]\s*\/ \[representant2_prenom\] \[representant2_nom\]Fait à : \[lieu\]Le : \[date_autorisation\]Signature.*\{representant1\}\{representant2\}20 avenue/);
+    assert.match(r.html, /<p class="ql-condition-mineur">Fait à/);
+    assert.doesNotMatch(r.html, /ql-condition-mineur[^>]*>20 avenue/);
+});
+
+test('pointilles seuls sous « Je soussigné(e), » d\'une autre taille', () => {
+    const r = run([wide, `Nom : ${dots}`, 'Je soussigné(e),', [dots.repeat(3), { size: 14 }], `Autorise, par la présente, ${dots} à diffuser.`]);
+    assert.match(r.text, /Je soussigné\(e\), \[prenom\] \[nom\]Autorise, par la présente, \[client\] à diffuser/);
+});
+
+test('puces illisibles et tailles melangees (Canva)', () => {
+    const r = run([wide, ['\u0000 Sur tous les supports, en tous formats connus ou inconnus à ce jour, et notamment, sans que', { size: 10 }], ['cette liste ne soit exhaustive.', { size: 9, gap: 12 }]]);
+    assert.match(r.html, /<li data-list="bullet">Sur tous.*sans que cette liste ne soit exhaustive\.<\/li>/);
+});
+
+test('date dont l\'annee est deja ecrite, puis lieu', () => {
+    assert.match(run([`Images réalisées le …..…/...…../25….... à ………………dans les conditions suivantes :`]).text, /le \[date_autorisation\] à \[lieu\] dans/);
+});
+
+test('phrase continuee : majuscule en debut de ligne, interligne irregulier', () => {
+    const r = run([wide, [wide.slice(0, -1).slice(0, 76) + ' (PLV,', { gap: 12 }], ['ILV, campagnes d\'affichage) selon le choix de la personne qui', { gap: 12 }], ['elle-même signe ce document.', { gap: 15 }]]);
+    assert.match(r.html, /\(PLV, ILV, campagnes d'affichage\) selon le choix de la personne qui elle-même signe/);
+});
+
+test('partie mineurs qui se poursuit en bas de page', () => {
+    const r = run([wide, 'Dans le cas où la personne est mineure :', [`Nom : ${dots}`, { y: 800 }], ['Signature des représentants légaux :', { y: 815 }]]);
+    assert.match(r.text, /\[representant1_nom\].*\{representant1\}/);
+});
+
+test('puce plus grosse que son texte', () => {
+    const p = page([wide, 'le droit de reproduire les prises de vue, par tous', ['moyens et procédés.', { gap: 13 }]]);
+    p.items.slice(1).forEach((i) => { i.x = 90; });
+    p.items.push({ str: '○', x: 70, y: p.items[1].y, w: 6, size: 16 });
+    assert.match(convert([p], catalog).html, /<li data-list="bullet">le droit.*par tous moyens et procédés\.<\/li>/);
+});

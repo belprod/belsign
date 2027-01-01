@@ -526,6 +526,9 @@ $fieldGroups = FieldCatalog::groups();
                 'En-tête ou pied de page retiré : « {texte} »', 'Document sur deux colonnes : vérifiez l\'ordre des paragraphes.',
                 'Tableau remis en texte simple : vérifiez sa lecture.',
                 'Mot avec tiret en fin de ligne, à vérifier : « {texte} »',
+                'Déjà rempli dans le PDF, repris dans le texte : « {texte} »',
+                'Une même date ou un même lieu revient à plusieurs endroits : la valeur saisie sera identique partout.',
+                'Belsign lit uniquement les PDF : ouvrez ce document et exportez-le en PDF.',
                 'Cases à cocher laissées en texte : elles ne pourront pas être cochées.',
                 'Certains caractères du PDF sont illisibles : corrigez-les dans le texte.',
                 'Une partie du texte n\'a peut-être pas été reprise : comparez attentivement avec le PDF.',
@@ -871,6 +874,7 @@ $fieldGroups = FieldCatalog::groups();
                 var ERRORS = {
                     invalid: 'Ce fichier n\'est pas un PDF lisible.',
                     password: 'Ce PDF est protégé par un mot de passe : demandez une version non protégée.',
+                    format: 'Belsign lit uniquement les PDF : ouvrez ce document et exportez-le en PDF.',
                     pages: 'Ce PDF est trop long (30 pages maximum).',
                     size: 'Ce fichier est trop lourd (20 Mo maximum).',
                     scan: 'Ce PDF ne contient pas de texte : c\'est sans doute un document scanné. Demandez au client le fichier d\'origine (Word ou PDF exporté).'
@@ -907,6 +911,8 @@ $fieldGroups = FieldCatalog::groups();
                         add('Aucun champ reconnu : insérez-les depuis le panneau.', {}, true);
                     }
                     r.unknown.forEach(function (text) { add('Zone à remplir non reconnue, laissée en pointillés : « {texte} »', { texte: text }, true); });
+                    r.prefilled.forEach(function (text) { add('Déjà rempli dans le PDF, repris dans le texte : « {texte} »', { texte: text }, true); });
+                    if (r.repeated.length) { add('Une même date ou un même lieu revient à plusieurs endroits : la valeur saisie sera identique partout.', {}, true); }
                     if (r.signatures.length) {
                         add('Signatures placées : {nombre}', { nombre: r.signatures.length });
                     } else {

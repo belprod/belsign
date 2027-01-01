@@ -2,6 +2,16 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.2.0] — non publiée
+
+### Nouveautés
+
+- **Importer le PDF du client comme modèle** : nouveau point de départ à la création d'un modèle.
+  - Le texte, les titres, les listes et le logo sont repris, et les champs et signatures reconnus sont placés automatiquement.
+  - Le PDF d'origine s'affiche à côté du résultat, avec la liste des points à vérifier.
+  - La lecture se fait dans le navigateur : le PDF n'est envoyé nulle part.
+  - Les documents scannés, qui ne contiennent pas de texte, ne sont pas pris en charge.
+
 ## [1.1.1] — 2027-01-01
 
 ### Nouveautés

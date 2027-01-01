@@ -61,8 +61,14 @@
         <h2>Creating and editing a template</h2>
         <p>
             <strong>Templates</strong> &gt; <em>New template</em>: enter the client's name, the starting point
-            (the <em>standard text</em>, recommended, or a copy of an existing template) and the <em>document language</em>.
+            (the <em>standard text</em>, recommended, the client's PDF, or a copy of an existing template) and the <em>document language</em>.
             You never start from a blank page.
+        </p>
+        <p>
+            <strong>Import the client's PDF</strong>: Belsign picks up the text, headings, lists and logo, then places
+            the fields and signatures it recognises. The PDF is shown next to the result, with a <em>To check</em> list:
+            proofread the whole text before saving. The layout is Belsign's, not an exact copy of the PDF.
+            A scanned document contains no text and cannot be imported. The PDF stays on your computer.
         </p>
         <p>The editor shows the document as an A4 page. The right-hand panel lets you:</p>
         <ul>

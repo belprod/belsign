@@ -61,8 +61,14 @@
         <h2>Créer et modifier un modèle</h2>
         <p>
             <strong>Modèles</strong> &gt; <em>Nouveau modèle</em> : indiquez le nom du client, le point de départ
-            (le <em>texte standard</em>, recommandé, ou la copie d'un modèle existant) et la <em>langue du document</em>.
+            (le <em>texte standard</em>, recommandé, le PDF du client, ou la copie d'un modèle existant) et la <em>langue du document</em>.
             On ne part jamais d'une page vide.
+        </p>
+        <p>
+            <strong>Importer le PDF du client</strong> : Belsign reprend le texte, les titres, les listes et le logo, puis place
+            les champs et les signatures qu'il reconnaît. Le PDF s'affiche à côté du résultat, avec la liste <em>À vérifier</em> :
+            relisez tout le texte avant d'enregistrer. La mise en page est celle de Belsign, pas une copie exacte du PDF.
+            Un document scanné ne contient pas de texte et ne peut pas être importé. Le PDF reste sur votre ordinateur.
         </p>
         <p>L'éditeur affiche le document comme une page A4. Le panneau de droite permet de :</p>
         <ul>

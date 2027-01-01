@@ -23,6 +23,16 @@ php scripts/i18n-check.php
 
 Le script liste les textes sans traduction et les traductions devenues inutiles.
 
+## Import d'un PDF
+
+L'import d'un PDF comme modèle se fait dans le navigateur (`public/assets/js/pdf-import.js`, avec PDF.js). Après toute modification, lancez les tests de conversion :
+
+```bash
+node --test tests/*.test.mjs
+```
+
+## Règles pour toute nouvelle page
+
 La sécurité est décrite dans [docs/securite.md](docs/securite.md). Toute page ajoutée doit :
 - passer par `Auth::requireLogin()` ou `requireRole()` ;
 - vérifier le jeton CSRF sur chaque POST ;

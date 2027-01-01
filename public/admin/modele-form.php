@@ -44,6 +44,9 @@ if ($id !== null && $model === null) {
 $client = trim((string) ($_GET['client'] ?? ''));
 $sourceId = (int) ($_GET['source'] ?? 0);
 $source = $sourceId > 0 ? ModelRepository::find($sourceId) : null;
+// Import d'un PDF : converti dans le navigateur (assets/js/pdf-import.js), le
+// serveur ne recoit que le texte obtenu, a l'enregistrement.
+$fromPdf = $model === null && ($_GET['source'] ?? '') === 'pdf' && $_SERVER['REQUEST_METHOD'] !== 'POST';
 
 if ($model === null && $client === '' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
     $existing = ModelRepository::all();
@@ -67,6 +70,7 @@ if ($model === null && $client === '' && $_SERVER['REQUEST_METHOD'] !== 'POST') 
             <label for="source"><?= e(t('Point de départ')) ?></label>
             <select id="source" name="source">
                 <option value="0"><?= e(t('Texte standard (recommandé)')) ?></option>
+                <option value="pdf"><?= e(t('Importer le PDF du client')) ?></option>
                 <?php foreach ($existing as $m): ?>
                     <option value="<?= (int) $m['id'] ?>"><?= e(t('Copie de « {nom} »', ['nom' => $m['name']])) ?></option>
                 <?php endforeach; ?>
@@ -125,10 +129,10 @@ if ($model !== null) {
         'name' => ModelTemplates::standardName($client, $docLang),
         'description' => ModelTemplates::standardDescription($docLang),
         'mention' => ModelTemplates::standardMention($docLang),
-        'content' => ModelTemplates::standardContent($client, $docLang),
+        'content' => $fromPdf ? '' : ModelTemplates::standardContent($client, $docLang),
         'logo_width' => 200,
         'logo_align' => 'left',
-        'minor_enabled' => 1,
+        'minor_enabled' => $fromPdf ? 0 : 1,
         'email_copy_signer' => 1,
         'email_copy_user' => 0,
         'active' => 1,
@@ -299,7 +303,21 @@ $fieldGroups = FieldCatalog::groups();
             </div>
         <?php endif; ?>
 
-        <div class="editor-layout">
+        <?php if ($fromPdf): ?>
+            <section class="pdf-import" id="pdf-import">
+                <h1><?= e(t('Importer le PDF du client')) ?></h1>
+                <p><?= e(t('Choisissez le document vierge, tel que le client l\'a envoyé. Le texte est repris, les zones à remplir et les signatures sont repérées, et vous relisez le tout avant d\'enregistrer.')) ?></p>
+                <div class="pdf-drop" id="pdf-drop">
+                    <input type="file" id="pdf-file" accept="application/pdf,.pdf" hidden>
+                    <button type="button" class="button" id="pdf-pick"><?= e(t('Choisir un PDF')) ?></button>
+                    <span class="muted"><?= e(t('ou déposez-le ici')) ?></span>
+                </div>
+                <div class="error" id="pdf-error" role="alert" hidden></div>
+                <p class="muted"><?= e(t('Le PDF reste sur votre ordinateur : il n\'est envoyé nulle part.')) ?></p>
+            </section>
+        <?php endif; ?>
+
+        <div class="editor-layout" id="editor-layout" <?= $fromPdf ? 'hidden' : '' ?>>
             <main class="editor-main">
                 <div id="editor-toolbar" class="editor-toolbar">
                     <span class="ql-formats">
@@ -343,7 +361,19 @@ $fieldGroups = FieldCatalog::groups();
                 </div>
             </main>
 
+            <?php if ($fromPdf): ?>
+                <section class="pdf-original" id="pdf-original" aria-label="<?= e(t('PDF d\'origine')) ?>" hidden></section>
+            <?php endif; ?>
+
             <aside class="editor-side">
+                <?php if ($fromPdf): ?>
+                    <section class="side-card" id="pdf-report">
+                        <h2><?= e(t('À vérifier')) ?></h2>
+                        <p class="muted side-hint"><?= e(t('Relisez tout le texte en le comparant au PDF : c\'est lui que la personne signera.')) ?></p>
+                        <ul class="pdf-checks" id="pdf-checks"></ul>
+                        <button type="button" class="button button--secondary" id="pdf-compare"></button>
+                    </section>
+                <?php endif; ?>
                 <section class="side-card">
                     <h2><?= e(t('Insérer dans le texte')) ?></h2>
                     <p class="muted side-hint"><?= e(t('Cliquez dans le texte à l\'endroit voulu, puis sur un élément ci-dessous.')) ?></p>
@@ -482,6 +512,23 @@ $fieldGroups = FieldCatalog::groups();
                 'Réserver ce paragraphe aux mineurs', 'Rien pour l\'instant : insérez des champs dans le texte.',
                 'Retirer cette signature du document', 'Ajouter à l\'endroit du curseur', 'Remplacer', 'Choisir une image',
                 'Case « la personne est mineure »', 'Email (pour recevoir une copie)',
+                'Lecture du PDF…', 'Choisir un PDF', 'Afficher le PDF d\'origine', 'Masquer le PDF d\'origine',
+                'Ce fichier n\'est pas un PDF lisible.', 'Ce PDF est protégé par un mot de passe : demandez une version non protégée.',
+                'Ce PDF est trop long (30 pages maximum).', 'Ce fichier est trop lourd (20 Mo maximum).',
+                'Ce PDF ne contient pas de texte : c\'est sans doute un document scanné. Demandez au client le fichier d\'origine (Word ou PDF exporté).',
+                'L\'import a échoué. Partez plutôt du texte standard.',
+                'Champs placés : {liste}', 'Aucun champ reconnu : insérez-les depuis le panneau.',
+                'Zone à remplir non reconnue, laissée en pointillés : « {texte} »',
+                'Aucune signature reconnue : placez-la depuis le panneau.', 'Signatures placées : {nombre}',
+                'La signature de la société est restée en texte : Belsign ne fait signer que la personne et ses représentants légaux.',
+                'Partie réservée aux mineurs, en orange : vérifiez où elle commence et où elle s\'arrête.',
+                'Aucune partie pour les mineurs. Activez « Personnes mineures » si besoin.',
+                'En-tête ou pied de page retiré : « {texte} »', 'Document sur deux colonnes : vérifiez l\'ordre des paragraphes.',
+                'Tableau remis en texte simple : vérifiez sa lecture.',
+                'Mot avec tiret en fin de ligne, à vérifier : « {texte} »',
+                'Cases à cocher laissées en texte : elles ne pourront pas être cochées.',
+                'Certains caractères du PDF sont illisibles : corrigez-les dans le texte.',
+                'Une partie du texte n\'a peut-être pas été reprise : comparez attentivement avec le PDF.',
             ]) ?>;
             function t(text, vars) {
                 var out = I18N[text] || text;
@@ -807,6 +854,139 @@ $fieldGroups = FieldCatalog::groups();
                 showLogo(null);
                 markDirty();
             });
+
+<?php if ($fromPdf): ?>
+            // ---------- Import du PDF du client ----------
+
+            (function () {
+                var screen = document.getElementById('pdf-import');
+                var drop = document.getElementById('pdf-drop');
+                var fileInput = document.getElementById('pdf-file');
+                var pick = document.getElementById('pdf-pick');
+                var error = document.getElementById('pdf-error');
+                var layout = document.getElementById('editor-layout');
+                var original = document.getElementById('pdf-original');
+                var compare = document.getElementById('pdf-compare');
+                var busy = false;
+                var ERRORS = {
+                    invalid: 'Ce fichier n\'est pas un PDF lisible.',
+                    password: 'Ce PDF est protégé par un mot de passe : demandez une version non protégée.',
+                    pages: 'Ce PDF est trop long (30 pages maximum).',
+                    size: 'Ce fichier est trop lourd (20 Mo maximum).',
+                    scan: 'Ce PDF ne contient pas de texte : c\'est sans doute un document scanné. Demandez au client le fichier d\'origine (Word ou PDF exporté).'
+                };
+                var bar = document.querySelectorAll('.editor-bar__btn, .editor-switch');
+
+                // Rien a enregistrer tant que le PDF n'est pas lu.
+                bar.forEach(function (el) { el.hidden = true; });
+
+                function fail(code) {
+                    error.textContent = t(ERRORS[code] || 'L\'import a échoué. Partez plutôt du texte standard.');
+                    error.hidden = false;
+                }
+
+                function toggleOriginal(show) {
+                    original.hidden = !show;
+                    layout.classList.toggle('is-comparing', show);
+                    compare.textContent = show ? t('Masquer le PDF d\'origine') : t('Afficher le PDF d\'origine');
+                }
+
+                function showReport(r) {
+                    var list = document.getElementById('pdf-checks');
+                    function add(text, vars, warn) {
+                        var li = document.createElement('li');
+                        li.textContent = t(text, vars);
+                        if (warn) { li.className = 'is-warning'; }
+                        list.appendChild(li);
+                    }
+                    if (!r.complete) { add('Une partie du texte n\'a peut-être pas été reprise : comparez attentivement avec le PDF.', {}, true); }
+                    if (r.garbled) { add('Certains caractères du PDF sont illisibles : corrigez-les dans le texte.', {}, true); }
+                    if (r.found.length) {
+                        add('Champs placés : {liste}', { liste: r.found.map(function (k) { return findField(k).label; }).join(', ') });
+                    } else {
+                        add('Aucun champ reconnu : insérez-les depuis le panneau.', {}, true);
+                    }
+                    r.unknown.forEach(function (text) { add('Zone à remplir non reconnue, laissée en pointillés : « {texte} »', { texte: text }, true); });
+                    if (r.signatures.length) {
+                        add('Signatures placées : {nombre}', { nombre: r.signatures.length });
+                    } else {
+                        add('Aucune signature reconnue : placez-la depuis le panneau.', {}, true);
+                    }
+                    if (r.companySignature) { add('La signature de la société est restée en texte : Belsign ne fait signer que la personne et ses représentants légaux.', {}, true); }
+                    if (r.minor) {
+                        add('Partie réservée aux mineurs, en orange : vérifiez où elle commence et où elle s\'arrête.', {}, true);
+                    } else {
+                        add('Aucune partie pour les mineurs. Activez « Personnes mineures » si besoin.');
+                    }
+                    if (r.columns) { add('Document sur deux colonnes : vérifiez l\'ordre des paragraphes.', {}, true); }
+                    if (r.tables) { add('Tableau remis en texte simple : vérifiez sa lecture.', {}, true); }
+                    if (r.checkboxes) { add('Cases à cocher laissées en texte : elles ne pourront pas être cochées.', {}, true); }
+                    r.removed.forEach(function (text) { add('En-tête ou pied de page retiré : « {texte} »', { texte: text }, true); });
+                    r.hyphens.forEach(function (text) { add('Mot avec tiret en fin de ligne, à vérifier : « {texte} »', { texte: text }, true); });
+                }
+
+                function load(file) {
+                    if (!file || busy) { return; }
+                    error.hidden = true;
+                    if (file.size > 20 * 1024 * 1024) { fail('size'); return; }
+                    busy = true;
+                    pick.disabled = true;
+                    pick.textContent = t('Lecture du PDF…');
+
+                    import('/assets/js/pdf-import.js?v=<?= e(rawurlencode(BELSIGN_VERSION)) ?>').then(function (lib) {
+                        return lib.readPdf(file).then(function (source) {
+                            var result = lib.convert(source.pages, { fields: FIELD_CATALOG, signatures: SIGNATURE_CATALOG });
+
+                            screen.hidden = true;
+                            layout.hidden = false;
+                            bar.forEach(function (el) { el.hidden = false; });
+                            quill.setContents(quill.clipboard.convert({ html: result.html }), 'silent');
+                            quill.history.clear();
+                            minorSwitch.checked = result.report.minor;
+                            applyMinorState();
+
+                            if (source.logo) {
+                                var files = new DataTransfer();
+                                files.items.add(new File([source.logo.blob], 'logo.png', { type: 'image/png' }));
+                                logoInput.files = files.files;
+                                logoInput.dispatchEvent(new Event('change'));
+                                widthInput.value = source.logo.width;
+                                widthInput.dispatchEvent(new Event('input'));
+                                var radio = document.querySelector('input[name="logo_align"][value="' + source.logo.align + '"]');
+                                radio.checked = true;
+                                radio.dispatchEvent(new Event('change'));
+                            }
+
+                            showReport(result.report);
+                            refreshSummary();
+                            markDirty();
+                            toggleOriginal(true);
+                            return lib.renderPages(source.pdf, original).catch(function () { toggleOriginal(false); });
+                        });
+                    }).catch(function (e) {
+                        if (!e || !e.code) { console.error(e); }
+                        fail(e && e.code);
+                    }).then(function () {
+                        busy = false;
+                        pick.disabled = false;
+                        pick.textContent = t('Choisir un PDF');
+                        fileInput.value = '';
+                    });
+                }
+
+                pick.addEventListener('click', function () { fileInput.click(); });
+                fileInput.addEventListener('change', function (e) { e.stopPropagation(); load(fileInput.files[0]); });
+                fileInput.addEventListener('input', function (e) { e.stopPropagation(); });
+                ['dragover', 'dragleave', 'drop'].forEach(function (name) {
+                    screen.addEventListener(name, function (e) {
+                        e.preventDefault();
+                        drop.classList.toggle('is-over', name === 'dragover');
+                        if (name === 'drop') { load(e.dataTransfer.files[0]); }
+                    });
+                });
+                compare.addEventListener('click', function () { toggleOriginal(original.hidden); });
+            })();
+<?php endif; ?>
 
             widthInput.addEventListener('input', function () {
                 logoImg.style.width = widthInput.value + 'px';

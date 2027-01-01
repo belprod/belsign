@@ -182,7 +182,7 @@ $title = $editedUser === null ? t('Inviter quelqu\'un') : t('Modifier l\'utilisa
             </section>
         <?php endif; ?>
 
-        <p><a href="/admin/utilisateurs.php"><?= e(t('Retour aux utilisateurs')) ?></a></p>
+        <p><a class="back-link" href="/admin/utilisateurs.php"><?= e(t('Retour aux utilisateurs')) ?></a></p>
     </div>
     <script nonce="<?= e(csp_nonce()) ?>">
         document.querySelectorAll('form[data-confirm]').forEach(function (form) {

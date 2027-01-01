@@ -2535,3 +2535,30 @@ button.link-button--danger {
         min-height: 36px;
     }
 }
+
+.back-link {
+    display: inline-block;
+    padding: 0.75rem 0;
+    color: var(--color-fg);
+}
+
+.settings-section form + .inline-settings {
+    margin-top: 1.25rem;
+}
+
+/* Emplacement de la future signature, pendant la lecture du document. */
+.a4-page .signature-placeholder {
+    margin: 0.5rem 0 1rem;
+    padding: 1.25rem;
+    border: 1px dashed #8a8a8a;
+    border-radius: var(--radius-sm);
+    color: var(--color-muted);
+    text-align: center;
+}
+
+@media (min-width: 1200px) {
+    .table-cards td.table-cards__actions:has(form + form) {
+        white-space: normal;
+        min-width: 9.5rem;
+    }
+}

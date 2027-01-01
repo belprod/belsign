@@ -15,6 +15,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../src/bootstrap.php';
 
 use Belsign\Auth;
+use Belsign\Mailer;
 use Belsign\Migrator;
 use Belsign\Retention;
 use Belsign\Settings;
@@ -188,6 +189,7 @@ $values = [
     'retention_years' => (string) Retention::DEFAULT_YEARS,
 ];
 $errors = [];
+$installCode = '';
 
 // Hote sans domaine (localhost...) : pas d'adresse d'expedition devinee.
 if (!filter_var($values['mail_from'], FILTER_VALIDATE_EMAIL)) {
@@ -211,6 +213,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocking) {
     if ($expectedCode === '' || !hash_equals($expectedCode, $givenCode)) {
         $errors[] = t('Code d\'installation incorrect. Il se trouve dans le fichier storage/CODE-INSTALLATION.txt (à ouvrir par FTP).');
         usleep(500_000);
+    } else {
+        $installCode = $givenCode;
     }
 
     if ($values['app_name'] === '' || mb_strlen($values['app_name']) > 60) {
@@ -239,6 +243,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocking) {
 
     if ($values['smtp_host'] !== '' && !preg_match('/^[a-z0-9.\-]+$/i', $values['smtp_host'])) {
         $errors[] = t('Serveur SMTP invalide.');
+    } elseif ($values['smtp_host'] === '' && $values['smtp_username'] !== '') {
+        $errors[] = t('Indiquez aussi le serveur SMTP, ou videz l\'identifiant.');
     }
 
     if (!ctype_digit($values['smtp_port'])) {
@@ -258,6 +264,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$blocking) {
         if (preg_match('/[\r\n]/', $value)) {
             $errors[] = t('Les valeurs ne doivent pas contenir de retour à la ligne.');
             break;
+        }
+    }
+
+    // Essai reel, une fois tout le reste valide (dont le code d'installation).
+    if ($errors === [] && $values['smtp_host'] !== '') {
+        @set_time_limit(90);
+        $problem = Mailer::test([
+            'host' => $values['smtp_host'], 'port' => (int) $values['smtp_port'], 'username' => $values['smtp_username'],
+            'password' => $smtpPassword, 'encryption' => $values['smtp_encryption'],
+        ], $values['mail_from'], $values['admin_email']);
+
+        if ($problem !== null) {
+            $errors[] = t('Envoi des emails') . ' : ' . $problem;
+            $errors[] = t('Rien n\'a été installé. Corrigez, puis ressaisissez les mots de passe. Pour installer sans serveur SMTP, videz le champ « Serveur ».');
         }
     }
 
@@ -380,7 +400,7 @@ ob_start();
             <?= e(t('Pour vérifier que vous êtes bien le propriétaire de l\'hébergement, ouvrez par FTP le fichier')) ?>
             <code>storage/CODE-INSTALLATION.txt</code> <?= e(t('et recopiez son contenu ici.')) ?>
         </p>
-        <input type="text" id="install_code" name="install_code" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <input type="text" id="install_code" name="install_code" value="<?= e($installCode) ?>" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
 
         <label for="app_name"><?= e(t('Nom de l\'application')) ?></label>
         <input type="text" id="app_name" name="app_name" maxlength="60" value="<?= e($values['app_name']) ?>" required>
@@ -400,16 +420,16 @@ ob_start();
 
         <h3><?= e(t('Conservation des documents')) ?></h3>
         <label for="retention_years"><?= e(t('Durée de conservation après la fin d\'une autorisation (en années)')) ?></label>
-        <p class="muted install-hint"><?= e(t('5 ans est la durée habituelle en France pour garder une preuve. Rien n\'est supprimé automatiquement : Belsign vous signale les documents arrivés à échéance. Modifiable ensuite, pour tous ou pour un seul modèle.')) ?></p>
+        <p class="muted install-hint"><?= e(t('5 ans est la durée habituelle en France pour garder une preuve. Belsign vous signale les documents arrivés à échéance. Modifiable ensuite, pour tous ou pour un seul modèle.')) ?></p>
         <input type="number" id="retention_years" name="retention_years" class="input-years" min="1" max="<?= Retention::MAX_YEARS ?>" value="<?= e($values['retention_years']) ?>" required>
 
         <h3><?= e(t('Envoi des emails')) ?></h3>
         <label for="mail_from"><?= e(t('Adresse d\'expédition')) ?></label>
         <input type="email" id="mail_from" name="mail_from" value="<?= e($values['mail_from']) ?>" required>
 
-        <details class="install-smtp" <?= $values['smtp_host'] !== '' ? 'open' : '' ?>>
+        <details class="install-smtp" <?= $values['smtp_host'] . $values['smtp_username'] !== '' ? 'open' : '' ?>>
             <summary><?= e(t('Serveur SMTP (recommandé, facultatif)')) ?></summary>
-            <p class="muted"><?= e(t('Sans SMTP, l\'envoi passe par la fonction mail() de l\'hébergeur : ça marche souvent, mais les emails risquent d\'arriver en spam. Les paramètres SMTP se trouvent dans l\'espace client de votre hébergeur, rubrique emails.')) ?></p>
+            <p class="muted"><?= e(t('Sans SMTP, l\'envoi passe par la fonction mail() de l\'hébergeur : ça marche souvent, mais les emails risquent d\'arriver en spam. Les paramètres SMTP se trouvent dans l\'espace client de votre hébergeur, rubrique emails. La connexion est testée avant l\'installation.')) ?></p>
             <label for="smtp_host"><?= e(t('Serveur')) ?></label>
             <input type="text" id="smtp_host" name="smtp_host" value="<?= e($values['smtp_host']) ?>" placeholder="ssl0.ovh.net">
             <div class="field-row">
@@ -434,6 +454,19 @@ ob_start();
 
         <button type="submit"><?= e(t('Installer')) ?></button>
     </form>
+    <script nonce="<?= e(csp_nonce()) ?>">
+        (function () {
+            // Port et chiffrement vont ensemble : changer l'un regle l'autre.
+            var port = document.getElementById('smtp_port');
+            var encryption = document.getElementById('smtp_encryption');
+            port.addEventListener('change', function () {
+                encryption.value = { '465': 'ssl', '587': 'tls' }[port.value.trim()] || encryption.value;
+            });
+            encryption.addEventListener('change', function () {
+                port.value = { ssl: '465', tls: '587' }[encryption.value] || port.value;
+            });
+        })();
+    </script>
 <?php endif; ?>
 <?php
 installer_page(t('Installation'), (string) ob_get_clean());

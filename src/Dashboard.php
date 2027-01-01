@@ -38,7 +38,7 @@ final class Dashboard
              FROM documents d JOIN models m ON m.id = d.model_id"
         )->fetch();
 
-        $models = $db->query('SELECT COUNT(*) AS total, SUM(active = 1) AS active FROM models')->fetch();
+        $models = $db->query('SELECT COUNT(*) AS total, SUM(active = 1) AS active FROM models WHERE deleted_at IS NULL')->fetch();
 
         return [
             'signed_month' => (int) $docs['signed_month'],

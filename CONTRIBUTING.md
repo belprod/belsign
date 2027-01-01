@@ -77,5 +77,6 @@ Points d'architecture :
 - **Hors connexion** : le document est affiché deux fois, par le navigateur (`public/assets/js/`) puis par le serveur, qui refait le PDF. Les deux rendus doivent rester identiques, et `Offline::receive` ne doit jamais refuser un document déjà signé à cause d'une nouvelle règle.
 - **Emails** : `Mailer` reçoit le texte, `EmailLayout` en déduit la version HTML.
 - **Historique** : les filtres passent par `DocumentRepository::filters`, utilisé aussi par l'export et les actions groupées.
-- **Conservation** : `Retention` calcule les échéances ; rien n'est supprimé automatiquement.
+- **Conservation** : `Retention` calcule les échéances. `AutoDelete`, désactivé par défaut, est lancé par `scripts/backup.php` après la sauvegarde.
+- **Modèles supprimés** : un modèle déjà utilisé garde sa ligne dans la base (`models.deleted_at`), car ses documents et les appareils hors connexion en dépendent. Les listes passent par `ModelRepository::all` et `active`, qui l'ignorent.
 - **Mises à jour de la base** : `Migrator`, déclenché automatiquement quand `SCHEMA_VERSION` augmente.

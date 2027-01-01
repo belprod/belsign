@@ -40,6 +40,16 @@ if ($id !== null && $model === null) {
     exit;
 }
 
+if ($model !== null && $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    if (Auth::verifyCsrf($_POST['csrf_token'] ?? null)) {
+        ModelRepository::delete((int) $model['id']);
+        $_SESSION['flash_models'] = t('Modèle « {nom} » supprimé.', ['nom' => $model['name']]);
+    }
+
+    header('Location: /admin/modeles.php');
+    exit;
+}
+
 // ---------- Etape 1 (nouveau modele) : pour quel client, a partir de quoi ----------
 
 $client = trim((string) ($_GET['client'] ?? ''));
@@ -545,9 +555,33 @@ $fieldGroups = FieldCatalog::groups();
                     <p class="muted side-hint"><?= e(t('Lu par la personne avant de remplir le document.')) ?></p>
                     <textarea id="mention" name="mention" rows="5"><?= e($values['mention']) ?></textarea>
                 </section>
+
+                <?php if ($model !== null && empty($model['deleted_at'])): ?>
+                    <button type="submit" form="delete-model" class="link-button link-button--danger side-delete"><?= e(t('Supprimer ce modèle')) ?></button>
+                <?php endif; ?>
             </aside>
         </div>
     </form>
+
+    <?php if ($model !== null && empty($model['deleted_at'])): ?>
+        <?php
+        $usage = ModelRepository::usage((int) $model['id']);
+        $ask = [t('Supprimer le modèle « {nom} » ?', ['nom' => $model['name']])];
+        $ask[] = $usage['documents'] > 0
+            ? t('Ses documents ({n}) restent dans l\'historique.', ['n' => $usage['documents']])
+            : t('Aucun document n\'a été fait avec ce modèle.');
+
+        if ($usage['links'] > 0) {
+            $ask[] = t('Les liens et QR codes encore ouverts ({n}) ne fonctionneront plus.', ['n' => $usage['links']]);
+        }
+
+        $ask[] = t('Pour seulement ne plus le proposer, décochez « Proposé à la signature ».');
+        ?>
+        <form id="delete-model" method="post" action="/admin/modele-form.php?id=<?= (int) $model['id'] ?>" data-ask="<?= e(implode("\n\n", $ask)) ?>">
+            <?= Auth::csrfField() ?>
+            <input type="hidden" name="action" value="delete">
+        </form>
+    <?php endif; ?>
 
     <script src="/assets/vendor/quill/quill.js?v=<?= e(BELSIGN_VERSION) ?>"></script>
     <script nonce="<?= e(csp_nonce()) ?>">
@@ -700,6 +734,15 @@ $fieldGroups = FieldCatalog::groups();
                     dirty = false;
                 }
             });
+
+            var deleteForm = document.getElementById('delete-model');
+
+            if (deleteForm) {
+                deleteForm.addEventListener('submit', function (e) {
+                    if (!window.confirm(deleteForm.getAttribute('data-ask'))) { e.preventDefault(); return; }
+                    dirty = false;
+                });
+            }
 
             // Session fermee ou serveur injoignable : rien n'a ete envoye.
             form.addEventListener('session-refused', markDirty);

@@ -21,6 +21,15 @@ final class Totp
         return self::base32Encode(random_bytes(20));
     }
 
+    /** Nom affiche dans l'application d'authentification : « belsign - Nom ». */
+    public static function issuer(string $name): string
+    {
+        // Le deux-points separe le nom du compte dans l'adresse.
+        $name = trim(str_replace(':', ' ', $name));
+
+        return $name === '' || strtolower($name) === 'belsign' ? 'belsign' : 'belsign - ' . $name;
+    }
+
     /** Adresse a encoder dans le QR code. */
     public static function uri(string $secret, string $account, string $issuer): string
     {

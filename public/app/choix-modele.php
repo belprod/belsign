@@ -28,7 +28,7 @@ $pending = DocumentRepository::pendingFor((int) $user['id']);
         <?php if ($models !== []): ?>
             <nav class="sign-modes" aria-label="<?= e(t('Autres façons de faire signer')) ?>">
                 <a class="button button--secondary" href="/app/envoyer-lien.php"><?= e(t('Envoyer un lien')) ?></a>
-                <a class="button button--secondary" href="/app/tournage.php"><?= e(t('QR code de tournage')) ?></a>
+                <a class="button button--secondary" href="/app/tournage.php"><span class="sign-modes__long"><?= e(t('QR code de tournage')) ?></span><span class="sign-modes__short"><?= e(t('QR code')) ?></span></a>
                 <a class="button button--secondary" href="/app/hors-connexion.php"><?= e(t('Hors connexion')) ?></a>
             </nav>
         <?php endif; ?>

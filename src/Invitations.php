@@ -24,7 +24,7 @@ final class Invitations
         $sent = Mailer::send(
             $email,
             t('Invitation à rejoindre {app}', ['app' => Branding::name()], $lang),
-            t("Bonjour,\n\nVous êtes invité(e) à rejoindre {app} en tant que {role}.\n\nPour créer votre compte et choisir votre mot de passe, ouvrez ce lien (valable 7 jours) :\n{lien}\n\nÀ bientôt.", [
+            t("Bonjour,\n\nVous êtes invité(e) à rejoindre {app} en tant qu'{role}.\n\nPour créer votre compte et choisir votre mot de passe, ouvrez ce lien (valable 7 jours) :\n{lien}\n\nÀ bientôt.", [
                 'app' => Branding::name(),
                 'role' => $role === 'admin' ? t('administrateur', [], $lang) : t('utilisateur', [], $lang),
                 'lien' => $link,

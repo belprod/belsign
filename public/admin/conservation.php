@@ -6,6 +6,7 @@ require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\ActivityLog;
 use Belsign\Auth;
+use Belsign\AutoDelete;
 use Belsign\DocumentSelection;
 use Belsign\Nav;
 use Belsign\Retention;
@@ -50,7 +51,11 @@ $log = ActivityLog::latest(30);
             <div class="<?= $flash[0] ? 'success-banner' : 'error' ?>" role="status"><?= e($flash[1]) ?></div>
         <?php endif; ?>
 
-        <p class="muted"><?= e(t('Un document est gardé pendant la durée de l\'autorisation, puis le temps prévu pour en garder la preuve ({n} ans par défaut). Rien n\'est supprimé sans votre accord.', ['n' => Retention::defaultYears()])) ?> <a href="/admin/reglages.php#conservation"><?= e(t('Modifier la durée')) ?></a></p>
+        <p class="muted"><?= e(t('Un document est gardé pendant la durée de l\'autorisation, puis le temps prévu pour en garder la preuve ({n} ans par défaut).', ['n' => Retention::defaultYears()])) ?> <?= e(AutoDelete::enabled() ? t('Les documents arrivés à échéance sont ensuite supprimés automatiquement.') : t('Rien n\'est supprimé sans votre accord.')) ?> <a href="/admin/reglages.php#conservation"><?= e(t('Modifier')) ?></a></p>
+
+        <?php if (($problem = AutoDelete::problem()) !== null): ?>
+            <div class="error"><?= e($problem) ?></div>
+        <?php endif; ?>
 
         <?php if ($models !== []): ?>
             <div class="notice">
@@ -103,7 +108,7 @@ $log = ActivityLog::latest(30);
                         <li>
                             <div>
                                 <strong><?= e(ActivityLog::label($entry['action'])) ?></strong>
-                                <span class="muted"><?= e(ActivityLog::when($entry['created_at'])) ?> · <?= e($entry['user_email'] ?? '—') ?></span>
+                                <span class="muted"><?= e(ActivityLog::when($entry['created_at'])) ?> · <?= e($entry['user_email'] ?? t('automatique')) ?></span>
                                 <?php if (mb_strlen($entry['detail']) > 160): ?>
                                     <details><summary class="muted"><?= e(mb_substr($entry['detail'], 0, 140)) ?>…</summary><span class="muted"><?= e($entry['detail']) ?></span></details>
                                 <?php else: ?>

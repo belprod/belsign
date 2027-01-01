@@ -82,7 +82,7 @@
 <section id="compte">
     <h2>Mon compte et langue</h2>
     <p>
-        <strong>Mon compte</strong> permet de changer votre mot de passe et votre langue. Le sélecteur <strong>FR / EN</strong>
+        <strong>Mon compte</strong>, dans le menu du profil (en haut à droite), permet de changer votre mot de passe et votre langue. Le sélecteur <strong>FR / EN</strong>
         du menu change aussi la langue, qui est mémorisée sur votre compte.
     </p>
     <p>Mot de passe oublié ? Utilisez le lien <em>Mot de passe oublié</em> de la page de connexion : vous recevrez un lien par email, valable 1 heure.</p>
@@ -118,6 +118,7 @@
             Enregistrez avec le bouton ou <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd>.
             Décochez <em>Proposé à la signature</em> pour masquer un modèle sans le supprimer.
         </p>
+        <p><strong>Supprimer un modèle</strong> : ouvrez-le, puis cliquez sur <em>Supprimer ce modèle</em>, en bas du panneau de droite. Ses documents signés restent dans l'historique ; ses liens et QR codes encore ouverts ne fonctionnent plus.</p>
         <p class="muted">Les documents déjà signés ne changent jamais, même si leur modèle est modifié ensuite.</p>
     </section>
 
@@ -149,7 +150,12 @@
         </p>
         <p>
             <strong>Historique</strong> &gt; <em>Conservation</em> liste les documents à supprimer, ceux commencés et jamais signés, et ceux dont l'échéance approche.
-            Belsign ne supprime rien sans votre accord.
+            Par défaut, Belsign ne supprime rien sans votre accord.
+        </p>
+        <p>
+            <strong>Suppression automatique</strong> (facultative, dans les réglages) : chaque jour, juste après la sauvegarde, les documents dont la durée de conservation est passée
+            sont supprimés définitivement. Vous pouvez recevoir une copie par email juste avant : si l'email ne part pas, rien n'est supprimé.
+            Les documents gelés, ceux dont l'échéance est inconnue et ceux jamais signés ne sont pas concernés.
         </p>
         <p><em>Détails</em>, dans l'historique, ouvre la fiche d'un document :</p>
         <ul>
@@ -157,7 +163,7 @@
             <li><strong>Modifier la date de fin</strong> : si la personne a accepté par écrit une autre durée.</li>
             <li><strong>Geler le document</strong> : en cas de litige, il ne peut plus être supprimé.</li>
         </ul>
-        <p>Un <strong>rappel par email</strong> peut prévenir les administrateurs, une fois par mois au plus, quand des documents sont à supprimer. Il s'active dans les réglages et demande la tâche planifiée des sauvegardes.</p>
+        <p>Un <strong>rappel par email</strong> peut prévenir les administrateurs, une fois par mois au plus, quand des documents sont à supprimer. Il s'active dans les réglages. Le rappel et la suppression automatique demandent la tâche planifiée des sauvegardes.</p>
         <p class="muted">Les sauvegardes déjà faites contiennent toujours les documents supprimés. Ces règles ne remplacent pas un conseil juridique.</p>
     </section>
 
@@ -183,7 +189,7 @@
         <p>
             Obligatoire pour les administrateurs : à la première connexion, scannez le QR code avec une application
             d'authentification (Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden…). Ensuite, un code
-            à 6 chiffres vous est demandé à chaque connexion.
+            à 6 chiffres vous est demandé à chaque connexion. Le compte s'appelle <em>belsign - nom de l'application</em> dans la liste.
         </p>
         <p>
             <strong>Conservez vos codes de secours</strong> : ils permettent de vous connecter si vous perdez votre téléphone.
@@ -194,6 +200,9 @@
 
     <section id="reglages">
         <h2>Réglages, sauvegardes et mises à jour</h2>
+        <p>
+            Les <strong>Réglages</strong> sont dans le menu du profil, en haut à droite.
+        </p>
         <p>
             <strong>Réglages</strong> &gt; <em>Personnalisation</em> : nom de l'application, langue par défaut, durée de conservation,
             contact pour les données personnelles, logo, icône d'onglet et couleur d'accent.
@@ -224,6 +233,10 @@
     <details>
         <summary>La copie par email n'est pas arrivée.</summary>
         <p>Vérifiez le dossier spam et l'adresse saisie. Le PDF reste téléchargeable depuis la page de confirmation ou, pour un administrateur, depuis l'historique, où l'email peut aussi être renvoyé.</p>
+    </details>
+    <details>
+        <summary>La mise à jour ou la sauvegarde échoue.</summary>
+        <p>L'espace disque de l'hébergement est souvent plein. Supprimez d'anciennes sauvegardes, ou réduisez leur nombre dans les réglages, puis réessayez.</p>
     </details>
     <details>
         <summary>J'ai oublié mon mot de passe.</summary>

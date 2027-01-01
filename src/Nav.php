@@ -35,42 +35,60 @@ final class Nav
 
     public static function render(array $user): string
     {
-        $links = [];
+        $admin = $user['role'] === 'admin';
+        $links = $admin ? [
+            ['/admin/index.php', t('Tableau de bord')],
+            ['/app/choix-modele.php', t('Faire signer')],
+            ['/admin/documents.php', t('Historique')],
+            ['/admin/modeles.php', t('Modèles')],
+            ['/admin/utilisateurs.php', t('Utilisateurs')],
+        ] : [['/app/choix-modele.php', t('Nouveau document')]];
+        $profile = [['/compte.php', t('Mon compte')]];
 
-        if ($user['role'] === 'admin') {
-            $links[] = ['/admin/index.php', t('Tableau de bord')];
-            $links[] = ['/admin/modeles.php', t('Modèles')];
-            $links[] = ['/admin/documents.php', t('Historique')];
-            $links[] = ['/admin/utilisateurs.php', t('Utilisateurs')];
-            $links[] = ['/admin/reglages.php', t('Réglages')];
-            $links[] = ['/app/choix-modele.php', t('Faire signer')];
-        } else {
-            $links[] = ['/app/choix-modele.php', t('Nouveau document')];
+        if ($admin) {
+            $profile[] = ['/admin/reglages.php', t('Réglages')];
         }
 
-        $linksHtml = '';
-
-        foreach ($links as [$href, $label]) {
-            $linksHtml .= '<a class="nav-link" href="' . e($href) . '">' . e($label) . '</a>';
-        }
-
-        $linksHtml .= '<a class="nav-link" href="/aide.php">' . e(t('Aide')) . '</a>';
-        $linksHtml .= '<a class="nav-link" href="/compte.php" title="' . e($user['email']) . '">' . e(t('Mon compte')) . '</a>';
-        $linksHtml .= Layout::langSwitch('lang-switch nav-lang');
-        $linksHtml .= '<a class="nav-link nav-link--muted" href="/logout.php">' . e(t('Déconnexion')) . '</a>';
-
+        $profile[] = ['/logout.php', t('Déconnexion')];
+        $here = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+        $html = static fn (array $items): string => implode('', array_map(
+            static fn (array $item): string => '<a class="nav-link" href="' . e($item[0]) . '"' . ($item[0] === $here ? ' aria-current="page"' : '') . '>' . e($item[1]) . '</a>',
+            $items
+        ));
+        $linksHtml = $html($links);
+        $profileHtml = $html($profile);
+        $langHtml = Layout::langSwitch('lang-switch nav-lang');
         $brand = Branding::navBrand();
         $nonce = e(csp_nonce());
         $menuLabel = e(t('Menu'));
+        $helpLabel = e(t('Aide'));
+        $helpCurrent = $here === '/aide.php' ? ' aria-current="page"' : '';
+        $profileLabel = e(t('Mon profil'));
+        $email = e($user['email']);
+        $initial = e(mb_strtoupper(mb_substr((string) $user['email'], 0, 1)));
         // Peu de liens (espace utilisateur) : ils tiennent en ligne des la tablette.
-        $navClass = count($links) <= 2 ? 'nav nav--compact' : 'nav';
+        $navClass = $admin ? 'nav' : 'nav nav--compact';
 
         return <<<HTML
             <header class="{$navClass}">
                 <div class="nav-inner">
                     <a class="nav-brand" href="/index.php">{$brand}</a>
-                    <nav class="nav-links" id="nav-links">
+                    <nav class="nav-links" id="nav-links" aria-label="{$menuLabel}">
                         {$linksHtml}
+                        <div class="nav-tools">
+                            <a class="nav-help" href="/aide.php" title="{$helpLabel}"{$helpCurrent}><span class="nav-help__mark" aria-hidden="true">?</span><span class="nav-help__label">{$helpLabel}</span></a>
+                            {$langHtml}
+                            <div class="nav-profile" id="nav-profile">
+                                <button class="nav-profile__button" id="nav-profile-button" type="button" aria-label="{$profileLabel}" title="{$email}" aria-expanded="false" aria-controls="nav-profile-menu">
+                                    <span class="nav-profile__initial" aria-hidden="true">{$initial}</span>
+                                    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </button>
+                                <div class="nav-profile__menu" id="nav-profile-menu">
+                                    <span class="nav-user">{$email}</span>
+                                    {$profileHtml}
+                                </div>
+                            </div>
+                        </div>
                     </nav>
                     <button class="nav-toggle" id="nav-toggle" type="button" aria-label="{$menuLabel}" aria-expanded="false" aria-controls="nav-links">
                         <span></span><span></span><span></span>
@@ -81,13 +99,28 @@ final class Nav
                 (function () {
                     var toggle = document.getElementById('nav-toggle');
                     var links = document.getElementById('nav-links');
-                    if (!toggle || !links) {
-                        return;
+                    var profile = document.getElementById('nav-profile');
+                    var button = document.getElementById('nav-profile-button');
+                    function setProfile(open) {
+                        profile.classList.toggle('is-open', open);
+                        button.setAttribute('aria-expanded', open ? 'true' : 'false');
                     }
                     toggle.addEventListener('click', function () {
                         var open = links.classList.toggle('is-open');
                         toggle.classList.toggle('is-open', open);
                         toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                    });
+                    button.addEventListener('click', function () {
+                        setProfile(!profile.classList.contains('is-open'));
+                    });
+                    document.addEventListener('click', function (e) {
+                        if (!profile.contains(e.target)) { setProfile(false); }
+                    });
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape' && profile.classList.contains('is-open')) { setProfile(false); button.focus(); }
+                    });
+                    profile.addEventListener('focusout', function (e) {
+                        if (e.relatedTarget && !profile.contains(e.relatedTarget)) { setProfile(false); }
                     });
                 })();
             </script>

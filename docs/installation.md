@@ -51,7 +51,7 @@ Ouvrez `https://sign.domaine.fr` dans le navigateur. L'installeur s'affiche :
    - email et mot de passe de l'administrateur (12 caractères minimum) ;
    - adresse d'expédition des emails ;
    - éventuellement un serveur SMTP (voir plus bas).
-4. Cliquez sur **Installer**, puis connectez-vous.
+4. Cliquez sur **Installer**, puis connectez-vous. Si vous avez indiqué un serveur SMTP, la connexion est d'abord testée : avec un mauvais serveur, port, identifiant ou mot de passe, rien n'est installé et la page dit ce qu'il faut corriger.
 
 Une fois l'installation terminée, l'installeur se désactive définitivement : personne ne peut le relancer.
 
@@ -67,27 +67,40 @@ Une fois l'installation terminée, l'installeur se désactive définitivement : 
 | OVH | `ssl0.ovh.net` | 465 | SSL |
 | o2switch | `mail.domaine.fr` | 465 | SSL |
 | Infomaniak | `mail.infomaniak.com` | 587 | TLS |
+| IONOS | `smtp.ionos.fr` | 465 | SSL |
 | Gmail / Google Workspace | `smtp.gmail.com` | 587 | TLS (mot de passe d'application) |
 
-Ces réglages se modifient plus tard dans `config/.env`, à éditer par FTP.
+**Le port et le chiffrement vont ensemble** : 465 avec SSL (`SMTP_ENCRYPTION=ssl`), 587 avec TLS (`SMTP_ENCRYPTION=tls`). Mélangés, aucun email ne part.
+
+L'adresse d'expédition doit être celle de la boîte email utilisée, ou une adresse que cette boîte a le droit d'utiliser.
+
+Ces réglages se modifient plus tard dans `config/.env`, à éditer par FTP. **Réglages > Sauvegarde et mises à jour** signale un port et un chiffrement incompatibles.
+
+**Les emails arrivent en spam ?** Dans la zone DNS du domaine de l'adresse d'expédition :
+
+- **SPF** : un seul enregistrement `TXT` commençant par `v=spf1`, qui cite le fournisseur de la boîte email. Si vous en utilisez plusieurs, réunissez-les dans la même ligne ;
+- **DKIM** : ajoutez les enregistrements donnés par le fournisseur de la boîte email ;
+- **DMARC** : au minimum `v=DMARC1; p=none` sur `_dmarc.domaine.fr`.
+
+La prise en compte peut demander quelques heures.
 
 ## 4. Premiers pas
 
 1. **Double authentification** : à la première connexion, scannez le QR code avec une application d'authentification (Google Authenticator, Microsoft Authenticator, 1Password…), puis conservez les codes de secours affichés. C'est obligatoire pour les administrateurs.
-2. **Réglages** > *Personnalisation* : nom, langue par défaut, logo, couleur d'accent.
+2. **Réglages** (menu du profil, en haut à droite) > *Personnalisation* : nom, langue par défaut, logo, couleur d'accent.
 3. **Modèles** > *Nouveau modèle* : indiquez le client et la langue du document. Le texte standard est déjà prêt : adaptez-le, ajoutez le logo du client, puis enregistrez.
 4. **Utilisateurs** > *Inviter quelqu'un* : chaque personne reçoit un email pour créer son compte et choisir son mot de passe.
 5. Programmez la **sauvegarde automatique** (voir ci-dessous).
 
-L'aide intégrée, accessible depuis le menu **Aide**, détaille l'utilisation au quotidien.
+L'aide intégrée, accessible par le bouton **?** du menu, détaille l'utilisation au quotidien.
 
 Avant d'utiliser Belsign avec de vraies personnes, lisez aussi le [guide RGPD](rgpd.md) : durées de conservation, registre, contrat avec vos clients.
 
 ## Mettre à jour l'application
 
 **En un clic (recommandé)** : **Réglages** > *Sauvegarde et mises à jour*. Quand une nouvelle version est disponible, *Mettre à jour maintenant* :
+- vérifie que l'espace disque suffit, puis fait une sauvegarde complète ;
 - télécharge l'archive depuis GitHub et vérifie son empreinte ;
-- fait une sauvegarde complète ;
 - remplace les fichiers de l'application, sans toucher à `config/.env` ni à `storage/`.
 
 Il faut l'extension PHP `zip` et des droits d'écriture sur les dossiers de l'application. Sinon, la page indique ce qui manque : mettez alors à jour par FTP.
@@ -118,11 +131,15 @@ Gardez aussi une copie de `config/.env`, qui contient le mot de passe SMTP.
 php /home/votre-compte/belsign/scripts/backup.php
 ```
 
-Chez OVH, la tâche planifiée pointe directement sur le fichier `belsign/scripts/backup.php`, avec la version de PHP choisie.
+Sur cPanel (o2switch, par exemple), indiquez le chemin complet de PHP : `/usr/local/bin/php /home/votre-compte/belsign/scripts/backup.php`. Chez OVH, la tâche planifiée pointe directement sur le fichier `belsign/scripts/backup.php`, avec la version de PHP choisie.
 
 Chaque exécution crée une archive datée dans `storage/backups/` et conserve les 30 plus récentes (nombre réglable dans **Réglages > Sauvegarde et mises à jour**). La base y est copiée de façon cohérente, même si quelqu'un signe au même moment.
 
-Cette tâche envoie aussi le rappel de conservation, s'il est activé dans les réglages, et efface les liens de signature terminés depuis plus de 30 jours.
+La même tâche s'occupe aussi, chaque jour :
+
+- d'effacer les liens de signature terminés depuis plus de 30 jours et les restes d'une mise à jour interrompue ;
+- d'envoyer le rappel de conservation, s'il est activé ;
+- de supprimer les documents dont la durée de conservation est passée, **si vous avez activé la suppression automatique** (**Réglages > Conservation et données personnelles**). Elle n'a lieu que si la sauvegarde a réussi.
 
 **Chiffrer les sauvegardes (facultatif).** **Réglages > Sauvegarde et mises à jour > Chiffrer les sauvegardes** affiche un mot de passe. **Notez-le hors du serveur avant de continuer** : s'il est perdu, les sauvegardes chiffrées sont définitivement illisibles. Il est enregistré dans `config/.env` (`BACKUP_PASSWORD`). L'extension PHP `zip` est nécessaire.
 
@@ -140,6 +157,15 @@ Si un appareil garde des documents signés hors connexion, envoyez-les **avant**
 
 Faites un essai de restauration une première fois, sur une installation de test, pour vérifier que vos sauvegardes sont exploitables.
 
+## Changer d'hébergeur ou de dossier
+
+1. Envoyez d'abord les documents signés hors connexion qui attendent encore sur un appareil.
+2. Téléchargez une sauvegarde depuis les réglages, et `config/.env` par FTP.
+3. Sur le nouvel hébergement, créez le sous-domaine et envoyez les fichiers de la **même version**, ou d'une plus récente, **sans ouvrir la page**.
+4. Envoyez `config/.env`, puis le contenu de la sauvegarde dans `storage/` (`database.sqlite`, `pdfs/`, `uploads/`). Si l'adresse du site change, modifiez `APP_URL`.
+5. Ouvrez l'application, connectez-vous et ouvrez un ancien PDF pour vérifier.
+6. Recréez la tâche planifiée, puis supprimez l'ancienne installation : elle contient des données personnelles.
+
 ## Réinstaller de zéro
 
 Supprimez `config/.env` et `storage/database.sqlite` par FTP, puis ouvrez l'application : l'installeur réapparaît. **Toutes les données sont alors perdues**, sauvegardez-les avant.
@@ -155,7 +181,10 @@ Supprimez `config/.env` et `storage/database.sqlite` par FTP, puis ouvrez l'appl
 | Toutes les pages redirigent vers `https://` | `APP_URL` est en `https://` mais le certificat SSL n'est pas actif : activez-le, ou mettez temporairement `http://` dans `config/.env`. |
 | « Installée à la racine du domaine » en rouge | L'application est dans un sous-dossier : créez un sous-domaine dédié. |
 | Le site affiche la liste des fichiers, ou une erreur 403 sur toutes les pages | Le fichier `.htaccess` n'a pas été envoyé : affichez les fichiers cachés dans le client FTP et renvoyez-le. |
-| Les emails n'arrivent pas | Configurez un serveur SMTP dans `config/.env`, et regardez le dossier spam. Pour une invitation, le lien reste affiché à l'administrateur, qui peut le transmettre lui-même. |
+| « Écriture impossible » ou « espace disque plein » pendant une mise à jour ou une sauvegarde | Libérez de la place : anciennes archives de `storage/backups/`, autres sites, boîtes email. Réduisez aussi le nombre de sauvegardes à conserver dans les réglages. |
+| L'installeur refuse le serveur d'email | Suivez le message : port et chiffrement (465 avec SSL, 587 avec TLS), identifiant (souvent l'adresse complète) ou mot de passe. Pour installer sans attendre, videz le champ *Serveur*. |
+| « La suppression automatique ne fonctionne pas » | La tâche planifiée n'a pas tourné depuis 3 jours : vérifiez-la dans l'espace client de l'hébergeur. |
+| Les emails n'arrivent pas | Configurez un serveur SMTP dans `config/.env`, vérifiez le port et le chiffrement, et regardez le dossier spam (voir [Emails](#emails--smtp-ou-pas-)). Le détail de l'erreur est dans `storage/logs/app.log`. Pour une invitation, le lien reste affiché à l'administrateur, qui peut le transmettre lui-même. |
 | Un administrateur a perdu son téléphone et ses codes de secours | Un autre administrateur réinitialise sa double authentification depuis sa fiche (*Utilisateurs* > *Modifier*). S'il est le seul administrateur : `php scripts/reset-2fa.php son@email.fr` (accès SSH ou tâche planifiée ponctuelle). |
 | Le logo ne s'enregistre pas | Image de 2 Mo maximum, au format PNG, JPEG ou WebP. |
 

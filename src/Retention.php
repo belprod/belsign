@@ -19,8 +19,9 @@ namespace Belsign;
  * texte que la personne a lu. Les documents anterieurs a la version 1.3.0,
  * qui n'annoncaient pas de duree, suivent le reglage en cours.
  *
- * L'echeance est toujours calculee, jamais enregistree. Rien n'est supprime
- * automatiquement : Belsign signale, l'administrateur decide.
+ * L'echeance est toujours calculee, jamais enregistree. Belsign signale et
+ * l'administrateur decide, sauf s'il active la suppression automatique
+ * (AutoDelete).
  */
 final class Retention
 {
@@ -106,7 +107,8 @@ final class Retention
     {
         return Db::connection()->query(
             'SELECT m.id, m.name, (SELECT COUNT(*) FROM documents d WHERE d.model_id = m.id AND d.duration_years IS NULL) AS documents
-             FROM models m WHERE m.duration_years IS NULL ORDER BY m.name'
+             FROM models m WHERE m.duration_years IS NULL
+               AND (m.deleted_at IS NULL OR EXISTS (SELECT 1 FROM documents d WHERE d.model_id = m.id AND d.duration_years IS NULL)) ORDER BY m.name'
         )->fetchAll();
     }
 

@@ -14,9 +14,10 @@
 </p>
 
 <p align="center">
-  <a href="https://belsign.belprod.fr"><strong>Site</strong></a> ·
   <a href="https://github.com/belprod/belsign/releases/latest"><strong>Télécharger</strong></a> ·
   <a href="docs/installation.md"><strong>Installer</strong></a> ·
+  <a href="docs/rgpd.md"><strong>RGPD</strong></a> ·
+  <a href="#questions-fréquentes"><strong>Questions</strong></a> ·
   <a href="CHANGELOG.md"><strong>Nouveautés</strong></a>
 </p>
 
@@ -33,7 +34,21 @@ Belsign remplace les formulaires papier d'autorisation de droit à l'image, sur 
 3. **Signer au doigt** sur la tablette, avec les représentants légaux s'il s'agit d'un mineur.
 4. **Le PDF est prêt** : daté, classé, archivé et envoyé par email si vous le souhaitez.
 
-> **Pour installer Belsign**, téléchargez l'archive prête à l'emploi attachée à chaque [version](https://github.com/belprod/belsign/releases), dépendances comprises. Ce dépôt contient le code source. Présentation complète sur [belsign.belprod.fr](https://belsign.belprod.fr).
+> **Pour installer Belsign**, téléchargez l'archive prête à l'emploi attachée à chaque [version](https://github.com/belprod/belsign/releases), dépendances comprises. Ce dépôt contient le code source.
+
+<details>
+<summary><strong>In English</strong></summary>
+
+Belsign is a free, self-hosted app to collect image-rights releases (photo and video consent forms). People sign on a tablet, from an emailed link, by scanning a QR code on set, or offline. Each release becomes a dated, fingerprinted PDF. It runs on ordinary shared PHP hosting, with no database server to set up. The interface and the standard release text are available in French and English; the documentation is in French.
+
+</details>
+
+## Pourquoi Belsign
+
+- **Rien ne se perd.** Chaque autorisation est retrouvée en quelques secondes, par client, nom ou date.
+- **Vos données restent chez vous.** L'application est sur votre hébergement : pas de compte à créer ailleurs, pas de service tiers, pas de statistiques envoyées.
+- **Pas d'abonnement.** Utilisateurs, documents et modèles sont illimités.
+- **Rien à installer sur la tablette.** Un navigateur suffit, sur iPad, Android ou ordinateur.
 
 ## Fonctionnalités
 
@@ -49,7 +64,7 @@ Belsign remplace les formulaires papier d'autorisation de droit à l'image, sur 
 | 📝 **Éditeur de modèles** | On part d'un texte de consentement standard ; champs et signatures s'insèrent en un clic. |
 | 📊 **Tableau de bord** | Documents signés par mois et par client, documents à finaliser, signatures à vérifier. |
 | ☑️ **Historique et actions groupées** | Rechercher, télécharger, envoyer par email ou supprimer plusieurs documents à la fois. Export ZIP avec tableau Excel. |
-| 🗂️ **Conservation et RGPD** | Durée réglable par client, documents arrivés à échéance signalés, rien de supprimé sans votre accord. [Guide](docs/rgpd.md). |
+| 🗂️ **Conservation et RGPD** | Durée réglable par client, documents arrivés à échéance signalés. Suppression à la main, ou automatique avec copie par email si vous l'activez. [Guide](docs/rgpd.md). |
 | 🔐 **Sauvegardes** | En un clic ou chaque nuit, chiffrées par mot de passe si vous le souhaitez. |
 | 🌍 **Français et anglais** | Interface et texte standard dans les deux langues. |
 | 🎨 **Personnalisation** | Nom, logo, icône d'onglet et couleur d'accent. |
@@ -60,6 +75,10 @@ Belsign remplace les formulaires papier d'autorisation de droit à l'image, sur 
 </p>
 
 ## Quatre façons de signer
+
+<p align="center">
+  <img src="docs/images/signature-tablette.webp" alt="Signature au doigt sur tablette" width="620">
+</p>
 
 | | Pour qui | Comment |
 |---|---|---|
@@ -76,11 +95,17 @@ Belsign remplace les formulaires papier d'autorisation de droit à l'image, sur 
   <img src="docs/images/emails.webp" alt="Emails envoyés par Belsign : lien de signature et code" width="900">
 </p>
 
+## Ce que contient le PDF
+
+- le texte du modèle, tel que la personne l'a lu, avec ses informations et le logo du client ;
+- les signatures manuscrites, avec celles des représentants légaux pour un mineur ;
+- le mode de signature quand elle n'a pas lieu sur place : lien et adresse email, QR code ou hors connexion.
+
+Le PDF est créé une seule fois, à la validation. Modifier ou supprimer le modèle ne le change jamais, et son empreinte SHA-256 permet de prouver qu'il n'a pas été retouché.
+
 ## Télécharger
 
 Rendez-vous sur la **[page de la dernière version](https://github.com/belprod/belsign/releases/latest)** et téléchargez `belsign-X.Y.Z.zip`. L'empreinte SHA-256 de l'archive est publiée à côté, dans `belsign-X.Y.Z.zip.sha256`.
-
-Raccourci : [belsign.belprod.fr/telecharger](https://belsign.belprod.fr/telecharger).
 
 ## Installer
 
@@ -95,15 +120,39 @@ Aucune base de données à créer : Belsign utilise SQLite.
 
 1. Créez un sous-domaine (par exemple `sign.votre-domaine.fr`) pointé sur le dossier `public/`, et activez le SSL.
 2. Décompressez l'archive et envoyez son contenu par FTP.
-3. Ouvrez l'adresse dans le navigateur : l'installeur vérifie l'hébergement et crée votre compte administrateur.
+3. Ouvrez l'adresse dans le navigateur : l'installeur vérifie l'hébergement, teste votre serveur d'email et crée votre compte administrateur.
+4. Programmez la tâche planifiée `scripts/backup.php`, une fois par jour : sauvegarde, rappels et suppression automatique en dépendent.
 
 Le guide complet, avec la mise à jour, la sauvegarde, la restauration et le dépannage, est dans **[docs/installation.md](docs/installation.md)**.
 
 ## Mettre à jour
 
-Depuis le back-office : le tableau de bord signale les nouvelles versions, et **Réglages > Sauvegarde et mises à jour** les installe en un clic, après une sauvegarde automatique.
+Depuis le back-office : le tableau de bord signale les nouvelles versions, et **Réglages > Sauvegarde et mises à jour** les installe en un clic. L'espace disque est vérifié et une sauvegarde complète est faite avant.
 
 Par FTP : envoyez la nouvelle archive en écrasant les fichiers. Dans les deux cas, vos données et votre configuration ne sont pas touchées, et la base se met à jour automatiquement.
+
+## Questions fréquentes
+
+**La signature a-t-elle une valeur juridique ?**
+C'est une signature électronique simple. Belsign garde le texte signé, la date et l'empreinte du PDF, et vérifie l'adresse email pour les liens envoyés. Il ne vérifie pas l'identité de la personne : faites valider votre usage et vos textes par un avocat.
+
+**Quels hébergements conviennent ?**
+Un hébergement mutualisé classique avec PHP 8.1 ou plus : OVH, o2switch, Infomaniak, Hostinger, IONOS… Un serveur Nginx convient aussi, avec la configuration donnée dans le guide.
+
+**Peut-on l'utiliser sans réseau ?**
+Oui, sur un appareil préparé à l'avance. Les documents y sont chiffrés, puis envoyés au retour du réseau.
+
+**Puis-je reprendre l'autorisation de mon client ?**
+Oui. Importez son PDF : le texte, les champs et les signatures sont repris, et vous relisez avant d'enregistrer. Un document scanné ne peut pas être importé.
+
+**Que se passe-t-il si je supprime un modèle ?**
+Il n'est plus proposé. Les documents déjà signés restent dans l'historique.
+
+**Puis-je partir avec mes données ?**
+À tout moment : export ZIP de tous les PDF avec un tableau récapitulatif, ou sauvegarde complète. Le guide explique comment changer d'hébergeur.
+
+**Les emails arrivent en spam.**
+Utilisez un serveur SMTP et vérifiez SPF et DKIM : les étapes sont dans le [guide d'installation](docs/installation.md#emails--smtp-ou-pas-).
 
 ## Sécurité
 
@@ -115,12 +164,13 @@ Pour signaler une faille, consultez **[SECURITY.md](SECURITY.md)**.
 
 | Document | Contenu |
 |---|---|
-| [docs/installation.md](docs/installation.md) | Installation, mise à jour, sauvegarde, restauration, dépannage |
+| [docs/installation.md](docs/installation.md) | Installation, emails, mise à jour, sauvegarde, restauration, changement d'hébergeur, dépannage |
 | [docs/securite.md](docs/securite.md) | Mesures de sécurité et recommandations |
-| [docs/rgpd.md](docs/rgpd.md) | Conservation des documents, registre, clause pour vos contrats |
+| [docs/rgpd.md](docs/rgpd.md) | Conservation, suppression automatique, registre, clause pour vos contrats |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Développer, traduire, construire l'archive |
 | [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md) | Bibliothèques embarquées et leurs licences |
 | [CHANGELOG.md](CHANGELOG.md) | Historique des versions |
-| Aide intégrée | Dans l'application, menu **Aide** |
+| Aide intégrée | Dans l'application, bouton **?** du menu |
 
 ## Développer
 

@@ -13,15 +13,17 @@ use ZipArchive;
 /**
  * Mise a jour en un clic depuis les versions publiees sur GitHub.
  *
- * Etapes : telechargement de l'archive et de son empreinte SHA-256,
- * verification, extraction et controle du contenu, sauvegarde complete
- * des donnees, puis remplacement des fichiers de l'application. Ne
+ * Etapes : place disponible, sauvegarde complete des donnees,
+ * telechargement de l'archive et de son empreinte SHA-256, verification,
+ * extraction et controle du contenu, puis remplacement des fichiers. Ne
  * touche jamais a config/.env ni a storage/. La base est mise a niveau
  * automatiquement au chargement suivant (Migrator).
  */
 final class Updater
 {
     private const CACHE_HOURS = 6;
+    /** Place necessaire : archive, version extraite et anciens fichiers, avec une marge. */
+    private const SPACE_BYTES = 40 * 1048576;
 
     public static function repo(): string
     {
@@ -94,8 +96,11 @@ final class Updater
             $problems[] = t('Le serveur ne peut pas télécharger de fichiers (ni curl ni allow_url_fopen).');
         }
 
-        foreach (['', 'public', 'src', 'vendor', 'scripts', 'config'] as $dir) {
-            if (!is_writable(self::root() . ($dir !== '' ? '/' . $dir : ''))) {
+        foreach (['', 'public', 'src', 'vendor', 'scripts', 'config', 'storage/temp', 'storage/backups'] as $dir) {
+            $path = str_starts_with($dir, 'storage/') ? Storage::root() . substr($dir, 7) : self::root() . '/' . $dir;
+
+            // storage/backups/ n'existe qu'apres la premiere sauvegarde.
+            if (!is_writable(is_dir($path) ? $path : dirname($path))) {
                 $problems[] = t('Le dossier {dossier} n\'est pas accessible en écriture.', ['dossier' => ($dir !== '' ? $dir : '.') . '/']);
             }
         }
@@ -137,7 +142,13 @@ final class Updater
         $zipFile = $temp . '.zip';
 
         try {
-            // 1. Telechargement et verification de l'empreinte.
+            // 1. Sauvegarde complete d'abord, tant que rien n'occupe de place.
+            self::cleanup();
+            self::checkSpace($temp . '-espace');
+            $backup = Backup::create();
+            self::checkSpace($temp . '-espace');
+
+            // 2. Telechargement et verification de l'empreinte.
             $expected = strtolower(substr(trim((string) self::http($latest['sha'], 30)), 0, 64));
             $content = self::http($latest['zip'], 120);
 
@@ -145,10 +156,13 @@ final class Updater
                 throw new RuntimeException(t('L\'archive téléchargée est incomplète ou altérée (empreinte SHA-256 différente).'));
             }
 
-            file_put_contents($zipFile, $content);
+            if (@file_put_contents($zipFile, $content) !== strlen($content)) {
+                throw new RuntimeException(Storage::fullMessage());
+            }
+
             unset($content);
 
-            // 2. Extraction et controle du contenu.
+            // 3. Extraction et controle du contenu.
             $zip = new ZipArchive();
 
             if ($zip->open($zipFile) !== true || !$zip->extractTo($temp)) {
@@ -161,9 +175,6 @@ final class Updater
             if (trim((string) @file_get_contents($source . '/VERSION')) !== $version || !is_file($source . '/src/bootstrap.php') || !is_file($source . '/public/index.php')) {
                 throw new RuntimeException(t('Le contenu de l\'archive est inattendu.'));
             }
-
-            // 3. Sauvegarde complete avant de toucher aux fichiers.
-            $backup = Backup::create();
 
             // 4. Remplacement des fichiers (jamais config/.env ni storage/).
             $count = self::replaceFiles($source, self::root(), $temp . '-ancien');
@@ -181,6 +192,51 @@ final class Updater
         }
 
         return ['version' => $version, 'backup' => basename($backup['path']), 'files' => $count];
+    }
+
+    /**
+     * Essai d'ecriture reel : sur un hebergement mutualise, la place libre
+     * annoncee par le serveur ne tient pas compte du quota du compte.
+     */
+    private static function checkSpace(string $path): void
+    {
+        $chunk = random_bytes(1048576);
+        $file = @fopen($path, 'wb');
+        $written = 0;
+
+        if ($file !== false) {
+            while ($written < self::SPACE_BYTES && ($n = @fwrite($file, $chunk)) === strlen($chunk)) {
+                $written += $n;
+            }
+
+            $flushed = @fflush($file);
+            @fclose($file);
+            @unlink($path);
+
+            if ($flushed && $written >= self::SPACE_BYTES) {
+                return;
+            }
+        }
+
+        throw new RuntimeException(Storage::fullMessage());
+    }
+
+    /**
+     * Restes d'une mise a jour interrompue. Les anciens fichiers que
+     * l'application n'a pas pu remettre en place (-ancien) sont gardes 30
+     * jours : ils servent a une remise en place par FTP.
+     */
+    public static function cleanup(): void
+    {
+        foreach (glob(Storage::root() . '/temp/update-*') ?: [] as $left) {
+            $age = time() - (int) @filemtime($left);
+
+            if ($age < (str_ends_with($left, '-ancien') ? 30 * 86400 : 3600)) {
+                continue;
+            }
+
+            is_dir($left) ? self::removeTree($left) : @unlink($left);
+        }
     }
 
     private static function root(): string

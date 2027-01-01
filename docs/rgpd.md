@@ -39,7 +39,7 @@ Les durées sont enregistrées avec chaque document à sa création : modifier u
 ## Ce que fait Belsign
 
 - Il calcule l'échéance de chaque document et signale ceux qui l'ont dépassée (**Historique > Conservation** et tableau de bord).
-- **Il ne supprime jamais rien de lui-même** : un administrateur vérifie la liste et confirme.
+- **Par défaut, il ne supprime rien de lui-même** : un administrateur vérifie la liste et confirme. La suppression automatique est une option (voir ci-dessous).
 - Il signale les documents commencés et jamais signés depuis plus de 30 jours.
 - Il permet d'enregistrer un retrait de consentement, de changer la date de fin et de geler un document.
 - Il tient un journal des suppressions, envois, retraits et gels, sans nommer les personnes dont le document a été supprimé.
@@ -47,6 +47,19 @@ Les durées sont enregistrées avec chaque document à sa création : modifier u
 - Il peut envoyer un rappel aux administrateurs quand des documents sont à supprimer, une fois par mois au plus et sans nommer personne (**Réglages**, désactivé par défaut).
 - Il efface les liens de signature, et l'adresse email qu'ils contiennent, 30 jours après leur fin (tâche planifiée, ou création d'un nouveau lien).
 - Le texte standard des nouveaux modèles informe la personne. L'éditeur propose d'ajouter ce paragraphe aux modèles plus anciens.
+
+## Suppression automatique (facultative)
+
+**Réglages > Conservation et données personnelles** propose de supprimer automatiquement les documents dont la durée de conservation est passée. L'option est désactivée par défaut.
+
+- La suppression a lieu chaque jour, par la tâche planifiée, juste après une sauvegarde réussie.
+- Elle est **définitive** : PDF, signatures et informations saisies. Le journal garde le numéro, le modèle et la date, sans nom.
+- Ne sont **jamais** concernés : les documents gelés, ceux dont l'échéance est inconnue et ceux qui n'ont pas été signés.
+- **Copie par email** : vous pouvez recevoir les PDF juste avant leur suppression. Si l'email ne part pas, rien n'est supprimé et la page *Conservation* le signale.
+
+Avant de l'activer, vérifiez la durée de conservation : les réglages indiquent combien de documents sont déjà concernés.
+
+> La copie reçue par email contient les mêmes données personnelles. La garder revient à prolonger la conservation : ne l'activez que si vous en avez une raison, et supprimez-la dès qu'elle ne sert plus.
 
 ## Signature à distance, par QR code ou hors connexion
 
@@ -58,7 +71,7 @@ Les durées sont enregistrées avec chaque document à sa création : modifier u
 
 ## Ce qui reste à votre charge
 
-1. **Décider et supprimer** : consultez la page *Conservation* au moins une fois par an.
+1. **Décider et supprimer** : consultez la page *Conservation* au moins une fois par an, même avec la suppression automatique : les documents jamais signés ou sans échéance connue restent à votre main.
 2. **Les sauvegardes** : un document supprimé reste dans les archives déjà faites. Celles du serveur sont remplacées au fil du temps ; supprimez aussi les anciennes copies gardées ailleurs.
 3. **Les copies envoyées** : un PDF envoyé par email ou exporté n'est plus sous le contrôle de Belsign.
 4. **Répondre aux demandes** (accès, rectification, effacement, retrait) dans un délai d'un mois. L'historique retrouve les documents d'une personne par son nom.

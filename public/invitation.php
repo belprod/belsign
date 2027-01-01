@@ -67,7 +67,7 @@ ob_start();
 ?>
 <h1><?= e(t('Créer votre compte')) ?></h1>
 <p class="muted">
-    <?= e(t('Vous êtes invité(e) à rejoindre {app} en tant que {role}.', [
+    <?= e(t('Vous êtes invité(e) à rejoindre {app} en tant qu\'{role}.', [
         'app' => Branding::name(),
         'role' => $invite['role'] === 'admin' ? t('administrateur') : t('utilisateur'),
     ])) ?>

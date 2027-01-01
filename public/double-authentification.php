@@ -91,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$uri = Totp::uri($setup['secret'], $user['email'], Branding::name());
+$uri = Totp::uri($setup['secret'], $user['email'], Totp::issuer(Branding::name()));
 
 ob_start();
 ?>

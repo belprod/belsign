@@ -59,6 +59,88 @@ final class Mailer
         );
     }
 
+    /** Envoi par le serveur SMTP indique, sinon par la fonction mail() de PHP. */
+    private static function transport(array $config): PHPMailer
+    {
+        $mail = new PHPMailer(true);
+        // Un serveur d'email muet ne doit pas bloquer la personne qui signe
+        // (5 minutes par defaut).
+        $mail->Timeout = self::TIMEOUT;
+        $mail->getSMTPInstance()->Timelimit = self::TIMEOUT;
+
+        if ((string) $config['host'] === '') {
+            $mail->isMail();
+
+            return $mail;
+        }
+
+        $mail->isSMTP();
+        $mail->Host = (string) $config['host'];
+        $mail->Port = (int) $config['port'];
+        $mail->SMTPAuth = (string) $config['username'] !== '';
+        $mail->Username = (string) $config['username'];
+        $mail->Password = (string) $config['password'];
+        $mail->SMTPSecure = (string) $config['encryption'];
+
+        return $mail;
+    }
+
+    /** Port et chiffrement qui ne vont pas ensemble : aucun email ne partirait. */
+    public static function mismatch(int $port, string $encryption): ?string
+    {
+        return match (true) {
+            $port === 465 && $encryption !== 'ssl' => t('Le port 465 s\'utilise avec le chiffrement SSL.'),
+            $port === 587 && $encryption === 'ssl' => t('Le port 587 s\'utilise avec le chiffrement TLS.'),
+            default => null,
+        };
+    }
+
+    /**
+     * Essai des parametres SMTP, sans envoyer d'email : connexion, identifiant
+     * et mot de passe, puis adresses acceptees par le serveur.
+     *
+     * @param array{host:string,port:int,username:string,password:string,encryption:string} $config
+     * @return string|null ce qui ne va pas, ou null si tout est bon
+     */
+    public static function test(array $config, string $from, string $to): ?string
+    {
+        if (($mismatch = self::mismatch($config['port'], $config['encryption'])) !== null) {
+            return $mismatch;
+        }
+
+        $mail = self::transport($config);
+        $smtp = $mail->getSMTPInstance();
+
+        try {
+            $mail->smtpConnect();
+            $refused = static fn (): bool => (int) ($smtp->getError()['smtp_code'] ?? 0) >= 500;
+
+            // Un refus provisoire (4xx) n'est pas une erreur de reglage.
+            if (!$smtp->mail($from) && $refused()) {
+                error_log('Test SMTP : expediteur refuse - ' . ($smtp->getError()['detail'] ?? ''));
+
+                return t('Le serveur d\'email refuse l\'adresse d\'expédition {email}. Utilisez l\'adresse de la boîte email dont vous donnez l\'identifiant.', ['email' => $from]);
+            }
+
+            if ($smtp->getError()['error'] === '' && !$smtp->recipient($to) && $refused()) {
+                error_log('Test SMTP : destinataire refuse - ' . ($smtp->getError()['detail'] ?? ''));
+
+                return t('Le serveur d\'email refuse d\'envoyer à {email}. Vérifiez cette adresse, et indiquez l\'identifiant et le mot de passe de la boîte email.', ['email' => $to]);
+            }
+
+            return null;
+        } catch (PHPMailerException $e) {
+            error_log('Test SMTP : ' . $e->getMessage());
+
+            return stripos($e->getMessage(), 'authenticate') !== false
+                ? t('Le serveur d\'email refuse l\'identifiant ou le mot de passe. L\'identifiant est en général l\'adresse email complète.')
+                : t('Connexion impossible au serveur d\'email {serveur}, port {port}. Vérifiez le serveur, le port et le chiffrement.', ['serveur' => $config['host'], 'port' => $config['port']]);
+        } finally {
+            $smtp->quit();
+            $smtp->close();
+        }
+    }
+
     /**
      * @param array<string,string> $attachments nom du fichier => contenu (PDF ou ZIP)
      * @param array{title?:string,button?:string,url?:string,code?:string,lang?:?string} $layout
@@ -83,27 +165,9 @@ final class Mailer
             return file_put_contents(rtrim((string) config('storage.path'), '/') . '/logs/mail.log', $entry, FILE_APPEND | LOCK_EX) !== false;
         }
 
-        $mail = new PHPMailer(true);
-        // Un serveur d'email muet ne doit pas bloquer la personne qui signe
-        // (5 minutes par defaut).
-        $mail->Timeout = self::TIMEOUT;
-        $mail->getSMTPInstance()->Timelimit = self::TIMEOUT;
+        $mail = self::transport((array) config('mail'));
 
         try {
-            $host = (string) config('mail.host');
-
-            if ($host !== '') {
-                $mail->isSMTP();
-                $mail->Host = $host;
-                $mail->Port = (int) config('mail.port', 587);
-                $mail->SMTPAuth = (string) config('mail.username') !== '';
-                $mail->Username = (string) config('mail.username');
-                $mail->Password = (string) config('mail.password');
-                $mail->SMTPSecure = (string) config('mail.encryption', 'tls');
-            } else {
-                $mail->isMail();
-            }
-
             $mail->CharSet = 'UTF-8';
             $mail->setFrom((string) config('mail.from_address'), Branding::name());
             $mail->addAddress($toEmail, $recipientName);

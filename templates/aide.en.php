@@ -82,7 +82,7 @@
 <section id="compte">
     <h2>My account and language</h2>
     <p>
-        <strong>My account</strong> lets you change your password and your language. The <strong>FR / EN</strong>
+        <strong>My account</strong>, in the profile menu (top right), lets you change your password and your language. The <strong>FR / EN</strong>
         switch in the menu also changes the language, which is remembered on your account.
     </p>
     <p>Forgot your password? Use the <em>Forgot your password?</em> link on the sign-in page: you will receive a link by email, valid for 1 hour.</p>
@@ -118,6 +118,7 @@
             Save with the button or <kbd>Cmd</kbd>/<kbd>Ctrl</kbd> + <kbd>S</kbd>.
             Untick <em>Offered for signing</em> to hide a template without deleting it.
         </p>
+        <p><strong>Deleting a template</strong>: open it, then click <em>Delete this template</em> at the bottom of the right-hand panel. Its signed documents stay in the history; its links and QR codes that are still open stop working.</p>
         <p class="muted">Documents already signed never change, even if their template is edited afterwards.</p>
     </section>
 
@@ -149,7 +150,12 @@
         </p>
         <p>
             <strong>History</strong> &gt; <em>Retention</em> lists the documents to delete, those started and never signed, and those whose deadline is near.
-            Belsign deletes nothing without your approval.
+            By default, Belsign deletes nothing without your approval.
+        </p>
+        <p>
+            <strong>Automatic deletion</strong> (optional, in the settings): every day, right after the backup, documents past their retention period
+            are permanently deleted. You can receive a copy by email just before: if the email cannot be sent, nothing is deleted.
+            Documents on hold, those with an unknown deadline and those never signed are not affected.
         </p>
         <p><em>Details</em>, in the history, opens a document's page:</p>
         <ul>
@@ -157,7 +163,7 @@
             <li><strong>Change the end date</strong>: if the person agreed in writing to another duration.</li>
             <li><strong>Put on hold</strong>: in case of a dispute, it can no longer be deleted.</li>
         </ul>
-        <p>An <strong>email reminder</strong> can tell administrators, at most once a month, when documents need to be deleted. Turn it on in the settings; it needs the scheduled backup task.</p>
+        <p>An <strong>email reminder</strong> can tell administrators, at most once a month, when documents need to be deleted. Turn it on in the settings. The reminder and automatic deletion both need the scheduled backup task.</p>
         <p class="muted">Existing backups still contain deleted documents. These rules do not replace legal advice.</p>
     </section>
 
@@ -183,7 +189,7 @@
         <p>
             Required for administrators: on first sign-in, scan the QR code with an authenticator app
             (Google Authenticator, Microsoft Authenticator, 1Password, Bitwarden…). After that, a 6-digit code
-            is asked for at every sign-in.
+            is asked for at every sign-in. The account is called <em>belsign - application name</em> in the app's list.
         </p>
         <p>
             <strong>Keep your recovery codes</strong>: they let you sign in if you lose your phone. You can generate
@@ -194,6 +200,9 @@
 
     <section id="reglages">
         <h2>Settings, backups and updates</h2>
+        <p>
+            <strong>Settings</strong> are in the profile menu, at the top right.
+        </p>
         <p>
             <strong>Settings</strong> &gt; <em>Branding</em>: application name, default language, retention period,
             personal data contact, logo, tab icon and accent colour.
@@ -222,6 +231,10 @@
     <details>
         <summary>The email copy did not arrive.</summary>
         <p>Check the spam folder and the address entered. The PDF can still be downloaded from the confirmation page or, for an administrator, from the history, where the email can also be resent.</p>
+    </details>
+    <details>
+        <summary>The update or backup fails.</summary>
+        <p>The hosting disk space is often full. Delete old backups, or keep fewer of them in the settings, then try again.</p>
     </details>
     <details>
         <summary>I forgot my password.</summary>

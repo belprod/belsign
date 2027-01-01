@@ -10,6 +10,8 @@ use Belsign\ModelRepository;
 
 $user = Auth::requireRole('admin');
 $models = ModelRepository::all();
+$notice = $_SESSION['flash_models'] ?? null;
+unset($_SESSION['flash_models']);
 ?>
 <!doctype html>
 <html lang="<?= e(\Belsign\I18n::lang()) ?>">
@@ -28,6 +30,10 @@ $models = ModelRepository::all();
                 <a class="button" href="/admin/modele-form.php"><?= e(t('Nouveau modèle')) ?></a>
             </div>
         </div>
+
+        <?php if ($notice !== null): ?>
+            <div class="success-banner" role="status"><?= e($notice) ?></div>
+        <?php endif; ?>
 
         <?php if ($models === []): ?>
             <p class="muted"><?= e(t('Aucun modèle pour le moment.')) ?></p>

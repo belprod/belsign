@@ -105,11 +105,19 @@ Une revue de sécurité complète du code a été faite avant la version 1.0, pu
 - **Erreurs** : elles ne sont jamais affichées en production. Elles sont écrites dans `storage/logs/app.log`.
 - **Version** : ni la version de PHP ni celle de l'application ne sont exposées publiquement.
 
+### Suppression automatique (facultative)
+
+- Désactivée par défaut, limitée aux documents signés dont la durée de conservation est passée.
+- Jamais sans une sauvegarde réussie le même jour, ni pour un document gelé.
+- Chaque document est relu juste avant d'être supprimé. Si une copie par email est demandée et ne part pas, il est gardé.
+- Chaque suppression est inscrite au journal, sans nom.
+
 ### Mises à jour en un clic
 
 - Téléchargement uniquement depuis les versions du dépôt officiel, en HTTPS.
 - Empreinte SHA-256 de l'archive vérifiée, puis contenu contrôlé avant tout remplacement.
-- Sauvegarde complète faite automatiquement juste avant.
+- Sauvegarde complète faite automatiquement avant tout téléchargement, après vérification de l'espace disque.
+- En cas d'échec, les anciens fichiers sont remis en place.
 - `config/.env` et `storage/` ne sont jamais modifiés.
 - Action réservée aux administrateurs, donc protégée par la double authentification.
 
@@ -118,6 +126,7 @@ Une revue de sécurité complète du code a été faite avant la version 1.0, pu
 - **Code d'installation** : il faut saisir le code du fichier `storage/CODE-INSTALLATION.txt`, lisible uniquement par FTP. Personne ne peut donc installer l'application à votre place.
 - **Désactivation** : l'installeur se désactive définitivement après l'installation. Il refuse aussi de s'exécuter si une base contenant des comptes existe déjà, par exemple si `config/.env` a été perdu.
 - **Tout ou rien** : la base, le compte administrateur et la configuration sont créés en une seule fois ; en cas d'échec, rien n'est conservé.
+- **Serveur d'email** : la connexion n'est testée qu'une fois le code d'installation validé. Le mot de passe n'apparaît jamais dans le journal.
 - **Hébergement** : l'installeur vérifie que les fichiers internes ne sont pas lisibles depuis le web.
 
 ## Ce qui reste à votre charge

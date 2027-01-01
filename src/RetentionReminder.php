@@ -49,7 +49,7 @@ final class RetentionReminder
             $sent += Mailer::send(
                 (string) $user['email'],
                 t('{app} : des documents sont à supprimer', ['app' => Branding::name()], $lang),
-                t("Bonjour,\n\nDocuments dont la durée de conservation est passée : {n}\nDocuments commencés et jamais signés : {m}\n\nRien n'est supprimé sans votre accord. Vérifiez la liste, puis décidez :\n{lien}\n\nCe rappel est envoyé une fois par mois au plus. Il se désactive dans les réglages.", [
+                t("Bonjour,\n\nDocuments dont la durée de conservation est passée : {n}\nDocuments commencés et jamais signés : {m}\n\nVérifiez la liste, puis décidez :\n{lien}\n\nCe rappel est envoyé une fois par mois au plus. Il se désactive dans les réglages.", [
                     'n' => $expired, 'm' => $pending, 'lien' => Tokens::url('/admin/conservation.php'),
                 ], $lang),
                 layout: ['button' => t('Voir la liste', [], $lang), 'url' => Tokens::url('/admin/conservation.php'), 'lang' => $lang]

@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS models (
     duration_years INTEGER,
     retention_years INTEGER,
     active INTEGER NOT NULL DEFAULT 1,
+    deleted_at TEXT,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

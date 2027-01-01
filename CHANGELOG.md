@@ -2,6 +2,29 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
+## [1.5.1] — 2027-01-01
+
+### Nouveautés
+
+- **Supprimer un modèle** : en bas du panneau de droite de l'éditeur. Ses documents restent dans l'historique, ses liens et QR codes encore ouverts sont annulés.
+- **Suppression automatique** des documents dont la durée de conservation est passée : une option, désactivée par défaut, dans Réglages > Conservation. Elle demande la tâche planifiée des sauvegardes.
+- **Copie avant suppression** : en option, les PDF arrivent par email juste avant d'être supprimés. Si l'email ne part pas, rien n'est supprimé.
+- **Installeur** : la connexion au serveur d'email est testée, et l'installation refusée si le serveur, l'identifiant ou le mot de passe ne sont pas bons. Le port et le chiffrement se règlent ensemble.
+
+### Modifié
+
+- **Menu réorganisé** : Tableau de bord, Faire signer, Historique, Modèles, Utilisateurs. L'aide est un bouton « ? » à côté de la langue ; Mon compte, Réglages et Déconnexion sont dans le menu du profil, à droite.
+- **Double authentification** : le compte s'appelle « belsign - nom de l'application » dans l'application du téléphone. Seuls les nouveaux QR codes sont concernés.
+- Sur téléphone, « Envoyer un lien », « QR code » et « Hors connexion » tiennent sur une seule ligne.
+- **Mise à jour en un clic** : l'espace disque est vérifié et la sauvegarde faite avant le téléchargement. Les restes d'une mise à jour interrompue sont effacés.
+
+### Corrigé
+
+- Barre de défilement inutile sur les onglets des réglages et de l'historique.
+- Espace disque plein : un message clair remplace l'erreur technique.
+- Port et chiffrement SMTP incompatibles : signalés dans les réglages.
+- Faute de français dans l'email d'invitation.
+
 ## [1.5.0] — 2027-01-01
 
 ### Nouveautés

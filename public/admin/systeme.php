@@ -11,6 +11,7 @@ use Belsign\EnvFile;
 use Belsign\I18n;
 use Belsign\Nav;
 use Belsign\Settings;
+use Belsign\Storage;
 use Belsign\Updater;
 
 $user = Auth::requireRole('admin');
@@ -99,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         } catch (Throwable $e) {
             error_log('Mise a jour : ' . $e->getMessage());
-            $errors[] = t('La mise à jour a échoué : {raison}', ['raison' => $e->getMessage()]);
+            $errors[] = t('La mise à jour a échoué : {raison}', ['raison' => Storage::explain($e)]);
         }
     }
 }
@@ -115,6 +116,8 @@ $newer = Updater::isNewer($latest);
 $problems = $newer ? Updater::problems() : [];
 $backups = Backup::all();
 $backupSize = array_sum(array_map('filesize', $backups));
+$mailMismatch = (string) config('mail.host') !== '' && config('mail.driver') !== 'log'
+    ? \Belsign\Mailer::mismatch((int) config('mail.port'), (string) config('mail.encryption')) : null;
 $size = static fn (float $bytes): string => $bytes >= 1073741824 ? round($bytes / 1073741824, 1) . ' ' . t('Go') : max(1, (int) round($bytes / 1048576)) . ' ' . t('Mo');
 ?>
 <!doctype html>
@@ -147,6 +150,10 @@ $size = static fn (float $bytes): string => $bytes >= 1073741824 ? round($bytes 
         <?php foreach ($errors as $error): ?>
             <div class="error"><?= e($error) ?></div>
         <?php endforeach; ?>
+
+        <?php if ($mailMismatch !== null): ?>
+            <div class="error"><?= e(t('Les emails ne peuvent pas partir.')) ?> <?= e($mailMismatch) ?> <?= e(t('Corrigez SMTP_PORT ou SMTP_ENCRYPTION dans config/.env.')) ?></div>
+        <?php endif; ?>
 
         <div class="settings-form">
             <section class="card settings-section">

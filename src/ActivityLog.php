@@ -12,7 +12,8 @@ namespace Belsign;
  */
 final class ActivityLog
 {
-    public static function add(string $action, string $detail, int $userId): void
+    /** @param int|null $userId null : operation automatique */
+    public static function add(string $action, string $detail, ?int $userId): void
     {
         Db::connection()->prepare('INSERT INTO activity_log (action, detail, user_id) VALUES (?, ?, ?)')
             ->execute([$action, $detail, $userId]);
@@ -44,6 +45,7 @@ final class ActivityLog
     {
         return match ($action) {
             'delete' => t('Suppression'),
+            'auto_delete' => t('Suppression automatique'),
             'send' => t('Envoi par email'),
             'withdraw' => t('Retrait du consentement'),
             'unwithdraw' => t('Retrait annulé'),

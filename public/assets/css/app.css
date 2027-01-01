@@ -275,14 +275,75 @@ button:active,
     color: var(--color-fg);
 }
 
-.nav-link--muted {
-    color: var(--color-muted);
+.nav-link[aria-current="page"],
+.nav-help[aria-current="page"] {
+    color: var(--color-fg);
 }
 
 .nav-user {
     color: var(--color-muted);
     font-size: 0.8125rem;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+}
+
+/* Aide, langue et profil : a la suite des liens dans le menu burger, a
+   droite de la barre sur grand ecran (voir plus bas). */
+.nav-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.85rem;
+    align-self: stretch;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.nav-help {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--color-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.nav-help:hover {
+    color: var(--color-fg);
+}
+
+.nav-help__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
+.nav-help:hover .nav-help__mark {
+    border-color: currentColor;
+}
+
+.nav-profile {
+    position: relative;
+    flex-basis: 100%;
+}
+
+.nav-profile__button {
+    display: none;
+}
+
+.nav-profile__menu {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
 }
 
 .nav-toggle {
@@ -318,17 +379,30 @@ button:active,
     transform: translateY(-6px) rotate(-45deg);
 }
 
+.nav-profile__initial {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--color-fg);
+    color: var(--color-bg);
+    font-size: 0.8125rem;
+    font-weight: 600;
+}
+
 /* Liens en ligne : des 640px quand il y en a peu (espace utilisateur),
-   des 1024px pour le menu administrateur. L'email n'apparait que sur
-   les grands ecrans (il reste visible dans le menu burger). */
+   des 1024px pour le menu administrateur. */
 
 @media (min-width: 640px) {
     .nav--compact .nav-links {
         position: static;
+        flex: 1;
         display: flex;
         flex-direction: row;
         align-items: center;
-        gap: 1.5rem;
+        gap: 1.25rem;
         padding: 0;
         border: none;
         box-shadow: none;
@@ -336,14 +410,82 @@ button:active,
     }
 
     .nav--compact .nav-toggle,
-    .nav--compact .nav-user {
+    .nav--compact .nav-help__label {
         display: none;
+    }
+
+    .nav--compact .nav-tools {
+        flex-wrap: nowrap;
+        align-self: center;
+        margin-left: auto;
+        padding: 0;
+        border: none;
+    }
+
+    .nav--compact .nav-profile {
+        flex-basis: auto;
+    }
+
+    .nav--compact .nav-profile__button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0.15rem;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--color-muted);
+        cursor: pointer;
+    }
+
+    .nav--compact .nav-profile__button:hover {
+        background: none;
+        color: var(--color-fg);
+    }
+
+    .nav--compact .nav-profile__menu {
+        position: absolute;
+        top: calc(100% + 0.6rem);
+        right: 0;
+        z-index: 50;
+        display: none;
+        gap: 0;
+        min-width: 200px;
+        max-width: 280px;
+        padding: 0.35rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-bg);
+        box-shadow: var(--shadow-md);
+    }
+
+    .nav--compact .nav-profile.is-open .nav-profile__menu {
+        display: flex;
+    }
+
+    .nav--compact .nav-profile__menu .nav-user {
+        padding: 0.45rem 0.65rem 0.55rem;
+        margin-bottom: 0.35rem;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .nav--compact .nav-profile__menu .nav-link {
+        padding: 0.5rem 0.65rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .nav--compact .nav-profile__menu .nav-link:hover {
+        background: var(--color-canvas);
     }
 }
 
 @media (min-width: 1024px) {
     .nav-links {
         position: static;
+        flex: 1;
         display: flex;
         flex-direction: row;
         align-items: center;
@@ -355,14 +497,75 @@ button:active,
     }
 
     .nav-toggle,
-    .nav-user {
+    .nav-help__label {
         display: none;
     }
-}
 
-@media (min-width: 1440px) {
-    .nav .nav-user {
-        display: inline;
+    .nav-tools {
+        flex-wrap: nowrap;
+        align-self: center;
+        margin-left: auto;
+        padding: 0;
+        border: none;
+    }
+
+    .nav-profile {
+        flex-basis: auto;
+    }
+
+    .nav-profile__button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0.15rem;
+        border: 0;
+        border-radius: 999px;
+        background: none;
+        color: var(--color-muted);
+        cursor: pointer;
+    }
+
+    .nav-profile__button:hover {
+        background: none;
+        color: var(--color-fg);
+    }
+
+    .nav-profile__menu {
+        position: absolute;
+        top: calc(100% + 0.6rem);
+        right: 0;
+        z-index: 50;
+        display: none;
+        gap: 0;
+        min-width: 200px;
+        max-width: 280px;
+        padding: 0.35rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius);
+        background: var(--color-bg);
+        box-shadow: var(--shadow-md);
+    }
+
+    .nav-profile.is-open .nav-profile__menu {
+        display: flex;
+    }
+
+    .nav-profile__menu .nav-user {
+        padding: 0.45rem 0.65rem 0.55rem;
+        margin-bottom: 0.35rem;
+        border-bottom: 1px solid var(--color-border);
+    }
+
+    .nav-profile__menu .nav-link {
+        padding: 0.5rem 0.65rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .nav-profile__menu .nav-link:hover {
+        background: var(--color-canvas);
     }
 }
 
@@ -698,6 +901,12 @@ button:active,
 .editor-logo__empty:hover {
     background: var(--color-canvas);
     color: var(--color-fg);
+}
+
+button.side-delete {
+    flex: none;
+    align-self: center;
+    font-size: 0.875rem;
 }
 
 /* Panneau lateral */
@@ -2290,7 +2499,6 @@ button.link-button:hover {
     gap: 0.25rem;
     margin: -0.5rem 0 1.5rem;
     border-bottom: 1px solid var(--color-border);
-    overflow-x: auto;
 }
 
 .tabs a {
@@ -2302,6 +2510,16 @@ button.link-button:hover {
     border-bottom: 2px solid transparent;
     margin-bottom: -1px;
     white-space: nowrap;
+}
+
+/* Petit ecran : le texte passe a la ligne, jamais de barre de defilement. */
+@media (max-width: 480px) {
+    .tabs a {
+        display: flex;
+        align-items: center;
+        padding: 0.6rem 0.5rem;
+        white-space: normal;
+    }
 }
 
 .tabs a[aria-current="page"] {
@@ -2348,16 +2566,6 @@ button.link-button:hover {
 .prefill-note a {
     color: var(--color-fg);
     margin-left: 0.4rem;
-}
-
-.nav-lang {
-    align-self: flex-start;
-}
-
-@media (min-width: 1024px) {
-    .nav-lang {
-        align-self: center;
-    }
 }
 
 .install-top {
@@ -2827,6 +3035,33 @@ input[name="ids[]"] {
     font-size: 0.875rem;
 }
 
+.sign-modes__short {
+    display: none;
+}
+
+/* Telephone : les trois boutons tiennent sur une seule ligne. */
+@media (max-width: 560px) {
+    .sign-modes {
+        flex-wrap: nowrap;
+        gap: 0.4rem;
+    }
+
+    .sign-modes .button {
+        flex: 1 1 auto;
+        padding: 0.5rem 0.25rem;
+        font-size: clamp(0.6875rem, 3.5vw, 0.8125rem);
+        white-space: nowrap;
+    }
+
+    .sign-modes__long {
+        display: none;
+    }
+
+    .sign-modes__short {
+        display: inline;
+    }
+}
+
 .dash-tag--ok {
     border-color: var(--color-success-border);
     background: var(--color-success-bg);
@@ -2942,4 +3177,15 @@ button.model-card:hover {
     .table-cards td.table-cards__wrap {
         max-width: none;
     }
+}
+
+/* Options qui dependent de la case au-dessus. */
+.sub-options {
+    margin: 0 0 1rem 0.5rem;
+    padding-left: 1rem;
+    border-left: 2px solid var(--color-border);
+}
+
+.sub-options .checkbox-field {
+    margin-bottom: 0.5rem;
 }

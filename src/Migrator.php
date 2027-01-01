@@ -18,7 +18,7 @@ use PDO;
  */
 final class Migrator
 {
-    public const SCHEMA_VERSION = 4;
+    public const SCHEMA_VERSION = 5;
 
     /** Lance la migration si la base n'est pas a jour. Cout : une lecture des reglages (deja en cache). */
     public static function runIfNeeded(): void
@@ -104,6 +104,7 @@ final class Migrator
             ['documents', 'proof', 'TEXT'],
             ['documents', 'checked_at', 'TEXT'],
             ['documents', 'checked_by', 'INTEGER'],
+            ['models', 'deleted_at', 'TEXT'],
         ];
 
         foreach ($columns as [$table, $column, $definition]) {

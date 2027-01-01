@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../src/bootstrap.php';
 
 use Belsign\Auth;
+use Belsign\AutoDelete;
 use Belsign\Branding;
 use Belsign\Nav;
 use Belsign\Retention;
@@ -31,6 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($years === null) {
             $errors[] = t('Durée de conservation : indiquez un nombre d\'années entre 1 et {max}.', ['max' => Retention::MAX_YEARS]);
+        }
+
+        $autoDelete = isset($_POST['auto_delete']);
+        $copyEmail = $autoDelete && isset($_POST['auto_delete_copy']) ? trim((string) ($_POST['auto_delete_email'] ?? '')) : null;
+
+        if ($copyEmail !== null && !filter_var($copyEmail, FILTER_VALIDATE_EMAIL)) {
+            $errors[] = t('Copie avant suppression : adresse email invalide.');
         }
 
         if (mb_strlen($contact) > 200) {
@@ -64,6 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             Settings::set('retention_years', (string) $years);
             Settings::set('retention_reminder', isset($_POST['retention_reminder']) ? '1' : null);
+            Settings::set('auto_delete', $autoDelete ? '1' : null);
+            Settings::set('auto_delete_email', $copyEmail);
             Settings::set('privacy_contact', $contact !== '' ? $contact : null);
 
             if (\Belsign\I18n::valid($_POST['default_lang'] ?? null)) {
@@ -79,6 +89,12 @@ $presets = ['#0a0a0a', '#2563eb', '#7c3aed', '#db2777', '#dc2626', '#ea580c', '#
 $accent = Branding::accent();
 $logo = Branding::imageUrl('logo');
 $icon = Branding::imageUrl('icon');
+$expired = Retention::count('expired');
+// Saisie gardee si le formulaire est refuse.
+$posted = $errors !== [];
+$autoDeleteOn = $posted ? isset($_POST['auto_delete']) : AutoDelete::enabled();
+$copyOn = $posted ? isset($_POST['auto_delete_copy']) : AutoDelete::copyEmail() !== null;
+$copyAddress = $posted ? (string) ($_POST['auto_delete_email'] ?? '') : (AutoDelete::copyEmail() ?? (string) $user['email']);
 ?>
 <!doctype html>
 <html lang="<?= e(\Belsign\I18n::lang()) ?>">
@@ -128,13 +144,30 @@ $icon = Branding::imageUrl('icon');
             <section class="card settings-section" id="conservation">
                 <h2><?= e(t('Conservation et données personnelles')) ?></h2>
                 <label for="retention_years"><?= e(t('Durée de conservation après la fin d\'une autorisation (en années)')) ?></label>
-                <p class="muted"><?= e(t('Valeur par défaut, modifiable dans chaque modèle. Les documents signés gardent la durée prévue le jour de la signature. Rien n\'est supprimé automatiquement.')) ?></p>
+                <p class="muted"><?= e(t('Valeur par défaut, modifiable dans chaque modèle. Les documents signés gardent la durée prévue le jour de la signature.')) ?></p>
                 <input type="number" id="retention_years" name="retention_years" class="input-years" min="1" max="<?= Retention::MAX_YEARS ?>" value="<?= Retention::defaultYears() ?>" required>
                 <div class="checkbox-field">
                     <input type="checkbox" id="retention_reminder" name="retention_reminder" value="1" <?= \Belsign\RetentionReminder::enabled() ? 'checked' : '' ?>>
                     <label for="retention_reminder"><?= e(t('Prévenir les administrateurs par email quand des documents sont à supprimer')) ?></label>
                 </div>
                 <p class="muted"><?= e(t('Une fois par mois au plus, sans nom de personne.')) ?></p>
+                <div class="checkbox-field">
+                    <input type="checkbox" id="auto_delete" name="auto_delete" value="1" <?= $autoDeleteOn ? 'checked' : '' ?>>
+                    <label for="auto_delete"><?= e(t('Supprimer automatiquement les documents dont la durée de conservation est passée')) ?></label>
+                </div>
+                <p class="muted"><?= e(t('Chaque jour, juste après la sauvegarde. Suppression définitive. Les documents gelés ne sont jamais supprimés.')) ?>
+                    <?php if ($expired > 0): ?><strong><?= e(t('Documents déjà concernés : {n}.', ['n' => $expired])) ?></strong> <a href="/admin/conservation.php"><?= e(t('Voir la liste')) ?></a><?php endif; ?></p>
+                <div id="auto-delete-options" class="sub-options" <?= $autoDeleteOn ? '' : 'hidden' ?>>
+                    <div class="checkbox-field">
+                        <input type="checkbox" id="auto_delete_copy" name="auto_delete_copy" value="1" <?= $copyOn ? 'checked' : '' ?>>
+                        <label for="auto_delete_copy"><?= e(t('Recevoir une copie par email juste avant la suppression')) ?></label>
+                    </div>
+                    <input type="email" id="auto_delete_email" name="auto_delete_email" aria-label="<?= e(t('Adresse qui reçoit la copie')) ?>" value="<?= e($copyAddress) ?>">
+                    <p class="muted"><?= e(t('Si l\'email ne part pas, rien n\'est supprimé.')) ?></p>
+                </div>
+                <?php if (AutoDelete::enabled() && !\Belsign\RetentionReminder::cronSeen()): ?>
+                    <div class="notice"><?= e(t('La suppression automatique ne fonctionne pas : la tâche planifiée de sauvegarde n\'a pas tourné ces 3 derniers jours. Voir la documentation d\'installation.')) ?></div>
+                <?php endif; ?>
                 <?php if (\Belsign\RetentionReminder::enabled() && !\Belsign\RetentionReminder::cronSeen()): ?>
                     <div class="notice"><?= e(t('Le rappel ne peut pas partir : la tâche planifiée de sauvegarde n\'a pas tourné ces 3 derniers jours. Voir la documentation d\'installation.')) ?></div>
                 <?php endif; ?>
@@ -207,6 +240,11 @@ $icon = Branding::imageUrl('icon');
     </div>
     <script nonce="<?= e(csp_nonce()) ?>">
         (function () {
+            var autoDelete = document.getElementById('auto_delete');
+            autoDelete.addEventListener('change', function () {
+                document.getElementById('auto-delete-options').hidden = !autoDelete.checked;
+            });
+
             var input = document.getElementById('accent_color');
             var preview = document.getElementById('accent-preview');
             var swatches = document.querySelectorAll('.swatch');

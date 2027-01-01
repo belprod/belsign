@@ -80,7 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 . ($values['message'] !== '' ? $values['message'] . "\n\n" : '')
                 . t("{app} vous invite à lire et signer le document « {titre} ».\n\nOuvrez ce lien sur votre téléphone ou votre ordinateur. Il est personnel, et valable {n} jours :\n{lien}\n\nUne question ? Écrivez à {contact}.", [
                     'app' => Branding::name(), 'titre' => $model['name'], 'n' => SigningLinks::REMOTE_DAYS, 'lien' => $link['url'], 'contact' => $user['email'],
-                ], $values['lang'])
+                ], $values['lang']),
+                layout: ['button' => t('Lire et signer', [], $values['lang']), 'url' => $link['url'], 'lang' => $values['lang']]
             );
 
             if ($sent) {

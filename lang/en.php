@@ -848,4 +848,12 @@ return [
     // Mise a jour : cause d'un echec (1.3.1)
     'Espace disque insuffisant.' => 'Not enough disk space.',
     'Droits d\'écriture insuffisants sur ce fichier ou son dossier.' => 'Insufficient write permissions on this file or its folder.',
+
+    // Emails mis en page (1.4.0)
+    'Choisir un mot de passe' => 'Choose a password',
+    'Lire et signer' => 'Read and sign',
+    'Email envoyé automatiquement par {app}.' => 'Email sent automatically by {app}.',
+    'Le bouton ne s\'ouvre pas ? Copiez cette adresse dans votre navigateur :' => 'Button not opening? Copy this address into your browser:',
+    'Votre code' => 'Your code',
+    'Voir la liste' => 'View the list',
 ];

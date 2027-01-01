@@ -28,7 +28,8 @@ final class Invitations
                 'app' => Branding::name(),
                 'role' => $role === 'admin' ? t('administrateur', [], $lang) : t('utilisateur', [], $lang),
                 'lien' => $link,
-            ], $lang)
+            ], $lang),
+            layout: ['button' => t('Créer mon compte', [], $lang), 'url' => $link, 'lang' => $lang]
         );
 
         return ['link' => $link, 'sent' => $sent, 'email' => strtolower(trim($email))];

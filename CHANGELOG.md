@@ -2,7 +2,11 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
-## [1.3.1] — 2027-01-01
+## [1.4.0] — 2027-01-01
+
+### Nouveautés
+
+- **Emails mis en page** : logo, bouton, code bien visible et liste des pièces jointes. Ils reprennent le logo, le nom et la couleur choisis dans les réglages, ou ceux de Belsign. Une version texte est toujours jointe.
 
 ### Corrigé
 

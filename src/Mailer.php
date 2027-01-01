@@ -32,7 +32,8 @@ final class Mailer
             t('Votre document signé : {titre}', ['titre' => $documentTitle], $lang),
             t("Bonjour {nom},\n\nVeuillez trouver ci-joint une copie du document que vous venez de signer :\n« {titre} ».\n\nCordialement.", ['nom' => $recipientName, 'titre' => $documentTitle], $lang),
             [$pdfFilename => $pdfContent],
-            $recipientName
+            $recipientName,
+            ['lang' => $lang]
         );
     }
 
@@ -49,14 +50,18 @@ final class Mailer
             $toEmail,
             t('Document signé par {nom} : {titre}', ['nom' => $signerName, 'titre' => $documentTitle], $lang),
             t("Bonjour,\n\n{nom} vient de signer le document « {titre} ».\nVous en trouverez une copie ci-jointe.\n\nCordialement.", ['nom' => $signerName, 'titre' => $documentTitle], $lang),
-            [$pdfFilename => $pdfContent]
+            [$pdfFilename => $pdfContent],
+            '',
+            ['lang' => $lang]
         );
     }
 
     /**
      * @param array<string,string> $attachments nom du fichier => contenu (PDF ou ZIP)
+     * @param array{title?:string,button?:string,url?:string,code?:string,lang?:?string} $layout
+     *   presentation de la version HTML (voir EmailLayout) ; $body reste la version texte
      */
-    public static function send(string $toEmail, string $subject, string $body, array $attachments = [], string $recipientName = ''): bool
+    public static function send(string $toEmail, string $subject, string $body, array $attachments = [], string $recipientName = '', array $layout = []): bool
     {
         if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {
             return false;
@@ -100,7 +105,14 @@ final class Mailer
             $mail->setFrom((string) config('mail.from_address'), Branding::name());
             $mail->addAddress($toEmail, $recipientName);
             $mail->Subject = $subject;
-            $mail->Body = $body;
+            $mail->isHTML(true);
+            $mail->Body = EmailLayout::render($subject, $body, $layout, array_keys($attachments));
+            $mail->AltBody = $body;
+            $logo = EmailLayout::logoPath();
+
+            if ($logo !== null) {
+                $mail->addEmbeddedImage($logo, EmailLayout::logoId(), 'logo.png', 'base64', 'image/png');
+            }
 
             foreach ($attachments as $filename => $content) {
                 $mail->addStringAttachment($content, $filename, 'base64', str_ends_with($filename, '.zip') ? 'application/zip' : 'application/pdf');

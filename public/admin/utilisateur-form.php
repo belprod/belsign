@@ -61,7 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $sent = Mailer::send(
             $editedUser['email'],
             t('Réinitialisation de votre mot de passe {app}', ['app' => Branding::name()], $lang),
-            t("Bonjour,\n\nUn administrateur vous invite à choisir un nouveau mot de passe. Ouvrez ce lien (valable 1 heure) :\n{lien}", ['lien' => $link], $lang)
+            t("Bonjour,\n\nUn administrateur vous invite à choisir un nouveau mot de passe. Ouvrez ce lien (valable 1 heure) :\n{lien}", ['lien' => $link], $lang),
+            layout: ['button' => t('Choisir un mot de passe', [], $lang), 'url' => $link, 'lang' => $lang]
         );
         $_SESSION['flash_user'] = ['type' => 'reset', 'link' => $link, 'sent' => $sent, 'email' => $editedUser['email']];
         header('Location: /admin/utilisateur-form.php?id=' . $editedUser['id']);

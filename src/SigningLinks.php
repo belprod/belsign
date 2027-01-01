@@ -190,7 +190,8 @@ final class SigningLinks
         return Mailer::send(
             (string) $link['email'],
             t('Votre code : {code}', ['code' => $code]),
-            t("Bonjour,\n\nVoici le code à saisir pour lire et signer votre document : {code}\n\nIl est valable {n} minutes. Si vous n'avez rien demandé, ignorez ce message.", ['code' => $code, 'n' => self::CODE_MINUTES])
+            t("Bonjour,\n\nVoici le code à saisir pour lire et signer votre document : {code}\n\nIl est valable {n} minutes. Si vous n'avez rien demandé, ignorez ce message.", ['code' => $code, 'n' => self::CODE_MINUTES]),
+            layout: ['title' => t('Votre code'), 'code' => $code]
         ) ? 'sent' : 'failed';
     }
 
@@ -225,7 +226,8 @@ final class SigningLinks
         Mailer::send(
             (string) $creator['email'],
             t('{nom} a signé : {titre}', ['nom' => $name, 'titre' => $model['name']], $lang),
-            t("Bonjour,\n\n{nom} a signé à distance le document « {titre} ».\nVous le retrouvez dans {app}.\n\nCordialement.", ['nom' => $name, 'titre' => $model['name'], 'app' => Branding::name()], $lang)
+            t("Bonjour,\n\n{nom} a signé à distance le document « {titre} ».\nVous le retrouvez dans {app}.\n\nCordialement.", ['nom' => $name, 'titre' => $model['name'], 'app' => Branding::name()], $lang),
+            layout: ['lang' => $lang]
         );
     }
 

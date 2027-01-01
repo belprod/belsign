@@ -2,7 +2,7 @@
 
 Les changements notables de chaque version. Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), numérotation [SemVer](https://semver.org/lang/fr/).
 
-## [1.2.0] — non publiée
+## [1.2.0] — 2027-01-01
 
 ### Nouveautés
 
